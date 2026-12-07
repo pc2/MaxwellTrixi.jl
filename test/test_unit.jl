@@ -955,6 +955,21 @@ end
         @test all(isapprox(a, b; atol = 1.0e-10 * norm(a))
                   for (a, b) in zip(results[1], other))
     end
+    # materials as auxiliary variables give the same right-hand side of the fields
+    equations_auxiliary = MaxwellEquations3D(HeterogeneousAuxiliary())
+    fields_only(x, t, equations) = fields(x, t, equations)[SVector(1, 2, 3, 4, 5, 6)]
+    mesh, boundary_conditions = meshes[2]
+    semi = SemidiscretizationHyperbolic(mesh, equations_auxiliary, fields_only, solver;
+                                        boundary_conditions,
+                                        aux_field = default_material_field)
+    set_materials!(semi, material_at)
+    ode = semidiscretize(semi, (0.0, 1.0))
+    du = similar(ode.u0)
+    Trixi.rhs_hyperbolic!(du, ode.u0, semi, 0.0)
+    auxiliary = PointEvaluator(points, semi)(du, semi)
+    @test all(isapprox(a[SVector(1, 2, 3, 4, 5, 6)], b; atol = 1.0e-10 * norm(a))
+              for (a, b) in zip(results[1], auxiliary))
+    @test_throws ArgumentError set_materials!(ode.u0, semi, material_at)
     # the material jump changes the flux: without it the right-hand side differs
     mesh, boundary_conditions = meshes[2]
     semi = SemidiscretizationHyperbolic(mesh, equations, fields, solver;
@@ -1036,6 +1051,56 @@ end
     lossy = MaxwellEquations3D(UPML(); epsilon = 2.0, mu = 1.5, sigma = 0.5)
     @test combined(u, x, 0.0, lossy) ≈
           source(u, x, 0.0, lossy) + source_terms_conductivity(u, x, 0.0, lossy)
+end
+
+@timed_testset "Auxiliary materials reproduce passive materials pointwise" begin
+    poles = (; drude = (DrudePole(1.5, 0.2),), lorentz = (LorentzPole(0.8, 2.0, 0.1),))
+    passive = MaxwellEquations3D(Heterogeneous(), UPML(); poles...)
+    auxiliary = MaxwellEquations3D(HeterogeneousAuxiliary(), UPML(); poles...)
+    num_aux = Trixi.nauxvariables(auxiliary)
+    @test nvariables(auxiliary) + num_aux == nvariables(passive)
+    @test Trixi.auxvarnames(auxiliary) ==
+          Trixi.varnames(cons2cons, passive)[7:(6 + num_aux)]
+    @test Trixi.varnames(cons2cons, auxiliary) ==
+          Trixi.varnames(cons2cons, passive)[[1:6; (7 + num_aux):end]]
+    material = Material(; epsilon = 2.0, mu = 1.5, sigma = 0.3, poles...)
+    @test default_material_field(SVector(0.0, 0.0, 0.0), auxiliary) ==
+          MaxwellTrixi.material_state(Material(; epsilon = 1.0, poles...), passive)
+    aux_ll = MaxwellTrixi.material_state(material, auxiliary)
+    aux_rr = MaxwellTrixi.material_state(Material(epsilon = 4.0), auxiliary)
+    split(u) = SVector(ntuple(i -> i <= 6 ? u[i] : u[i + num_aux],
+                              nvariables(auxiliary)))
+    join(u, aux) = SVector(ntuple(i -> i <= 6 ? u[i] :
+                                       (i <= 6 + num_aux ? aux[i - 6] : u[i - num_aux]),
+                                  nvariables(passive)))
+    u_ll = SVector(ntuple(i -> sinpi(0.1 * i), nvariables(auxiliary)))
+    u_rr = SVector(ntuple(i -> cospi(0.07 * i), nvariables(auxiliary)))
+    x = SVector(1.3, -0.2, 0.4)
+    t = 0.7
+    normal_direction = SVector(0.3, -1.0, 0.5)
+    profile = PMLProfile(SVector(-1.5, -1.5, -1.5), SVector(1.5, 1.5, 1.5), 0.5)
+    sources = CombinedSourceTerms(SourceTermsPML(profile), source_terms_dispersive,
+                                  source_terms_conductivity)
+    p_ll, p_rr = join(u_ll, aux_ll), join(u_rr, aux_rr)
+    @test flux(u_ll, aux_ll, normal_direction, auxiliary) ≈
+          split(flux(p_ll, normal_direction, passive))
+    @test flux(u_ll, aux_ll, 2, auxiliary) ≈ split(flux(p_ll, 2, passive))
+    @test flux_upwind(u_ll, u_rr, aux_ll, aux_rr, normal_direction, auxiliary) ≈
+          split(flux_upwind(p_ll, p_rr, normal_direction, passive))
+    @test sources(u_ll, aux_ll, x, t, auxiliary) ≈ split(sources(p_ll, x, t, passive))
+    @test energy_total(u_ll, aux_ll, auxiliary) ≈ energy_total(p_ll, passive)
+    @test cons2entropy(u_ll, aux_ll, auxiliary) ≈ split(cons2entropy(p_ll, passive))
+    @test Trixi.max_abs_speeds(u_ll, aux_ll, auxiliary) ==
+          Trixi.max_abs_speeds(p_ll, passive)
+    for boundary_condition in (boundary_condition_perfect_electric_conductor,
+                               boundary_condition_perfect_magnetic_conductor,
+                               boundary_condition_silver_mueller,
+                               BoundaryConditionIncidentField((x, t, equations) -> u_rr))
+        @test boundary_condition(u_ll, aux_ll, normal_direction, x, t, flux_upwind,
+                                 auxiliary) ≈
+              split(boundary_condition(p_ll, normal_direction, x, t, flux_upwind,
+                                       passive))
+    end
 end
 
 @timed_testset "Dispersive media" begin

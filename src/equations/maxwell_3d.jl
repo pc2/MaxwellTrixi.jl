@@ -1,6 +1,7 @@
 struct Homogeneous end
 struct Heterogeneous end
-const MaterialModel = Union{Homogeneous, Heterogeneous}
+struct HeterogeneousAuxiliary end
+const MaterialModel = Union{Homogeneous, Heterogeneous, HeterogeneousAuxiliary}
 
 struct NoPML end
 struct UPML end
@@ -106,6 +107,10 @@ state is `(Ex, Ey, Ez, Hx, Hy, Hz)` and the material lives in the struct. With
 initial conditions. `sigma` only acts when [`source_terms_conductivity`](@ref)
 is passed as the source term of the semidiscretization.
 
+`HeterogeneousAuxiliary` stores the same material and pole parameters in the auxiliary variables of Trixi.jl instead of the state, so the time integration only advances the fields, the polarization currents and the PML fields.
+Trixi.jl supports auxiliary variables for `DGSEM` on `P4estMesh` without adaptive mesh refinement.
+The semidiscretization needs `aux_field = `[`default_material_field`](@ref), and [`set_materials!`](@ref) then assigns the materials per element.
+
 With `UPML` the state additionally carries the auxiliary fields
 `(px, py, pz, qx, qy, qz)` of the uniaxial perfectly matched layer, with zero
 flux and zero initial value. They are driven by `SourceTermsPML` inside the
@@ -143,18 +148,42 @@ struct MaxwellEquations3D{Material, Dispersion, Absorber, NVARS, RealT <: Real} 
         RealT = typeof(epsilon)
         dispersion = convert_dispersion(RealT, dispersion)
         Dispersion = typeof(dispersion)
-        NVARS = 6 + num_material_components(Material) +
-                num_pole_parameters(Material, Dispersion) +
-                num_current_components(Dispersion) + num_pml_components(Absorber)
+        NVARS = num_variables(Material, Dispersion, Absorber)
         return new{Material, Dispersion, Absorber, NVARS, RealT}(epsilon, mu, sigma,
                                                                  impedance, admittance,
                                                                  speed_of_light,
                                                                  dispersion)
     end
+
+    # Same parameters with another material model, without recomputing derived values.
+    function MaxwellEquations3D{Material}(equations::MaxwellEquations3D{<:Any, Dispersion,
+                                                                        Absorber, <:Any,
+                                                                        RealT}) where {
+                                                                                       Material,
+                                                                                       Dispersion,
+                                                                                       Absorber,
+                                                                                       RealT
+                                                                                       }
+        NVARS = num_variables(Material, Dispersion, Absorber)
+        return new{Material, Dispersion, Absorber, NVARS, RealT}(equations.epsilon,
+                                                                 equations.mu,
+                                                                 equations.sigma,
+                                                                 equations.impedance,
+                                                                 equations.admittance,
+                                                                 equations.speed_of_light,
+                                                                 equations.dispersion)
+    end
+end
+
+function num_variables(Material, Dispersion, Absorber)
+    return 6 + num_material_components(Material) +
+           num_pole_parameters(Material, Dispersion) +
+           num_current_components(Dispersion) + num_pml_components(Absorber)
 end
 
 num_material_components(::Type{Homogeneous}) = 0
 num_material_components(::Type{Heterogeneous}) = 3
+num_material_components(::Type{HeterogeneousAuxiliary}) = 0
 
 num_drude_poles(::Type{NonDispersive}) = 0
 num_drude_poles(::Type{<:Dispersive{NDrude}}) where {NDrude} = NDrude
@@ -164,6 +193,7 @@ function num_lorentz_poles(::Type{<:Dispersive{NDrude, NLorentz}}) where {NDrude
 end
 
 num_pole_parameters(::Type{Homogeneous}, Dispersion) = 0
+num_pole_parameters(::Type{HeterogeneousAuxiliary}, Dispersion) = 0
 function num_pole_parameters(::Type{Heterogeneous}, Dispersion)
     return 2 * num_drude_poles(Dispersion) + 3 * num_lorentz_poles(Dispersion)
 end
@@ -240,7 +270,7 @@ end
     return Z, inv(Z)
 end
 
-material_names(::MaxwellEquations3D{Homogeneous}) = ()
+material_names(::MaxwellEquations3D) = ()
 material_names(::MaxwellEquations3D{Heterogeneous}) = ("epsilon", "mu", "sigma")
 pml_names(::MaxwellEquations3D{<:Any, <:Any, NoPML}) = ()
 pml_names(::MaxwellEquations3D{<:Any, <:Any, UPML}) = ("px", "py", "pz", "qx", "qy", "qz")
@@ -827,7 +857,7 @@ end
 # StructuredMesh passes inward normals on the negative sides (odd directions).
 @inline function (boundary_condition::MaxwellBoundaryCondition)(u_inner,
                                                                 normal_direction::AbstractVector,
-                                                                direction, x, t,
+                                                                direction::Integer, x, t,
                                                                 surface_flux,
                                                                 equations::MaxwellEquations3D)
     if isodd(direction)

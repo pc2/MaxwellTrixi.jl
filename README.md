@@ -7,7 +7,7 @@ Started at the JuliaCon 2026 hackathon to learn `Trixi.jl`.
 ## Current features
 
 - Maxwell's curl equations for `(E, H)` in normalized units (`c = Z = 1`, relative `epsilon`, `mu`, normalized conductivity `sigma`) 
-- Materials: homogeneous, or piecewise constant per element carried as passive state components, with one-sided interface fluxes on the `DGSEM` meshes
+- Materials: homogeneous, or piecewise constant per element carried as passive state components, or as Trixi.jl auxiliary variables on `P4estMesh` without adaptive refinement, with one-sided interface fluxes on the `DGSEM` meshes
 - Dispersive media: Drude and Lorentz poles through polarization currents, homogeneous or per element, with a gold preset (Vial et al. 2005)
 - Boundaries: perfect electric and magnetic conductors, Silver-Mueller, incident fields, uniaxial perfectly matched layer
 - Sources: Hertzian dipole with analytic reference field, plane waves with Gaussian or modulated signals, total-field/scattered-field injection on tetrahedra and `P4estMesh`, quadrature-projected sources for `DGSEM`

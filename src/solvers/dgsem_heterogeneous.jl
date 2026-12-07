@@ -1,12 +1,14 @@
 # DGSEM evaluates one numerical flux per interface node and writes it to both
 # neighbours. With a material jump the two sides need their own flux, so the
 # surface flux is evaluated once per side as on DGMulti.
+# With `HeterogeneousAuxiliary` the auxiliary variables of both sides enter in the same order as the states, with `Heterogeneous` they are empty.
+const HeterogeneousMaterial = Union{Heterogeneous, HeterogeneousAuxiliary}
 
 Base.@propagate_inbounds function Trixi.calc_interface_flux!(surface_flux_values,
                                                              ::Type{<:Union{Trixi.P4estMesh{3},
                                                                             Trixi.T8codeMesh{3}}},
                                                              have_nonconservative_terms::Trixi.False,
-                                                             equations::MaxwellEquations3D{Heterogeneous},
+                                                             equations::MaxwellEquations3D{<:HeterogeneousMaterial},
                                                              surface_integral,
                                                              SolverT::Type{<:Trixi.DG},
                                                              u_interface,
@@ -25,8 +27,12 @@ Base.@propagate_inbounds function Trixi.calc_interface_flux!(surface_flux_values
     u_ll, u_rr = Trixi.get_surface_node_vars(u_interface, equations, SolverT,
                                              primary_i_node_index, primary_j_node_index,
                                              interface_index)
-    flux_primary = surface_flux(u_ll, u_rr, normal_direction, equations)
-    flux_secondary = surface_flux(u_rr, u_ll, -normal_direction, equations)
+    aux_node = Trixi.get_aux_surface_node_vars(aux_interface, equations, SolverT,
+                                               primary_i_node_index, primary_j_node_index,
+                                               interface_index)
+    flux_primary = surface_flux(u_ll, u_rr, aux_node..., normal_direction, equations)
+    flux_secondary = surface_flux(u_rr, u_ll, reverse(aux_node)..., -normal_direction,
+                                  equations)
     for v in Trixi.eachvariable(equations)
         surface_flux_values[v, primary_i_node_index, primary_j_node_index,
         primary_direction_index, primary_element_index] = flux_primary[v]
@@ -72,7 +78,7 @@ Base.@propagate_inbounds function Trixi.calc_mortar_flux!(fstar_primary, fstar_s
                                                           mesh::Union{Trixi.P4estMesh{3},
                                                                       Trixi.T8codeMesh{3}},
                                                           have_nonconservative_terms::Trixi.False,
-                                                          equations::MaxwellEquations3D{Heterogeneous},
+                                                          equations::MaxwellEquations3D{<:HeterogeneousMaterial},
                                                           surface_integral, dg::Trixi.DG,
                                                           cache, mortar_index,
                                                           position_index, normal_direction,
@@ -82,8 +88,9 @@ Base.@propagate_inbounds function Trixi.calc_mortar_flux!(fstar_primary, fstar_s
     (; surface_flux) = surface_integral
     u_ll, u_rr = Trixi.get_surface_node_vars(u, equations, dg, position_index,
                                              i_node_index, j_node_index, mortar_index)
-    flux_small = surface_flux(u_ll, u_rr, normal_direction, equations)
-    flux_large = surface_flux(u_rr, u_ll, -normal_direction, equations)
+    flux_small = surface_flux(u_ll, u_rr, aux_node..., normal_direction, equations)
+    flux_large = surface_flux(u_rr, u_ll, reverse(aux_node)..., -normal_direction,
+                              equations)
     Trixi.set_node_vars!(fstar_primary, flux_small, equations, dg, i_node_index,
                          j_node_index, position_index)
     Trixi.set_node_vars!(fstar_secondary, -flux_large, equations, dg, i_node_index,

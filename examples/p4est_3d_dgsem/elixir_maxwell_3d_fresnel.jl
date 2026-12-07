@@ -5,7 +5,8 @@ using MaxwellTrixi
 ###############################################################################
 # semidiscretization of the Maxwell equations with a dielectric half space
 
-equations = MaxwellEquations3D(Heterogeneous())
+# the materials are auxiliary variables, so the state only carries the fields
+equations = MaxwellEquations3D(HeterogeneousAuxiliary())
 
 epsilon_left = 1.0
 epsilon_right = 4.0
@@ -17,9 +18,7 @@ Gaussian pulse at normal incidence on the plane interface ``x = 0`` between two
 dielectrics. For ``t \ge 0`` the exact solution is the incident pulse plus the
 reflected pulse with amplitude ``r = (Z_2 - Z_1) / (Z_2 + Z_1)`` on the left
 and the transmitted pulse with amplitude ``\tau = 2 Z_2 / (Z_1 + Z_2)`` and
-width scaled by ``c_2 / c_1`` on the right. The material components of the
-returned state follow the sign of ``x`` and are overwritten per element by
-[`set_materials!`](@ref).
+width scaled by ``c_2 / c_1`` on the right.
 """
 struct InitialConditionFresnel{RealT}
     epsilon_left::RealT
@@ -33,7 +32,7 @@ function InitialConditionFresnel(epsilon_left, epsilon_right; width = 0.2, cente
 end
 
 function (initial_condition::InitialConditionFresnel)(x, t,
-                                                      equations::MaxwellEquations3D{Heterogeneous})
+                                                      equations::MaxwellEquations3D{HeterogeneousAuxiliary})
     RealT = eltype(x)
     eps1 = convert(RealT, initial_condition.epsilon_left)
     eps2 = convert(RealT, initial_condition.epsilon_right)
@@ -53,15 +52,13 @@ function (initial_condition::InitialConditionFresnel)(x, t,
         reflected = reflection * pulse(-x[1] - c1 * t - x0)
         Ey = incident + reflected
         Hz = (incident - reflected) / Z1
-        eps = eps1
     else
         Ey = transmission * pulse(c1 / c2 * x[1] - c1 * t - x0)
         Hz = Ey / Z2
-        eps = eps2
     end
     z = zero(Ey)
 
-    return SVector(z, Ey, z, z, z, Hz, eps, one(RealT), z)
+    return SVector(z, Ey, z, z, z, Hz)
 end
 pulse_width = 0.2
 initial_condition = InitialConditionFresnel(epsilon_left, epsilon_right;
@@ -105,14 +102,14 @@ if refine_interface
 end
 
 semi = SemidiscretizationHyperbolic(mesh, equations, initial_condition, solver;
-                                    boundary_conditions)
+                                    boundary_conditions, aux_field = default_material_field)
+set_materials!(semi, material_at)
 
 ###############################################################################
 # ODE solvers, callbacks etc.
 
 tspan = (0.0, 0.8)
 ode = semidiscretize(semi, tspan)
-set_materials!(ode.u0, semi, material_at)
 
 summary_callback = SummaryCallback()
 

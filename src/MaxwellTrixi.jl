@@ -28,12 +28,14 @@ include("sources/tfsf.jl")
 include("sources/tfsf_dgsem.jl")
 include("sources/pml.jl")
 include("sources/projected.jl")
+include("equations/maxwell_3d_auxiliary.jl")
 include("callbacks_step/save_vtk.jl")
 include("callbacks_step/surface_transforms.jl")
 include("analytic/mie.jl")
 include("analytic/slab.jl")
 
-export MaxwellEquations3D, Homogeneous, Heterogeneous, NoPML, UPML,
+export MaxwellEquations3D, Homogeneous, Heterogeneous, HeterogeneousAuxiliary,
+       default_material_field, NoPML, UPML,
        NonDispersive, Dispersive, DrudePole, LorentzPole, source_terms_dispersive,
        relative_permittivity, material_gold, normalized_angular_frequency,
        FluxUpwindPenalty, flux_upwind,

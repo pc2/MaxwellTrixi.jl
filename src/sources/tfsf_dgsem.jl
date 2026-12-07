@@ -143,6 +143,9 @@ Base.@propagate_inbounds function tfsf_interface_flux!(surface_flux_values,
     u_ll, u_rr = Trixi.get_surface_node_vars(u_interface, equations, SolverT,
                                              primary_i_node_index, primary_j_node_index,
                                              interface_index)
+    aux_node = Trixi.get_aux_surface_node_vars(aux_interface, equations, SolverT,
+                                               primary_i_node_index, primary_j_node_index,
+                                               interface_index)
     sign = flux.signs[interface_index]
     if sign != 0
         num_nodes = size(u_interface, 3)
@@ -159,8 +162,10 @@ Base.@propagate_inbounds function tfsf_interface_flux!(surface_flux_values,
         u_rr_seen = u_rr
         u_ll_seen = u_ll
     end
-    flux_primary = flux.surface_flux(u_ll, u_rr_seen, normal_direction, equations)
-    flux_secondary = flux.surface_flux(u_rr, u_ll_seen, -normal_direction, equations)
+    flux_primary = flux.surface_flux(u_ll, u_rr_seen, aux_node..., normal_direction,
+                                     equations)
+    flux_secondary = flux.surface_flux(u_rr, u_ll_seen, reverse(aux_node)...,
+                                       -normal_direction, equations)
     for v in Trixi.eachvariable(equations)
         surface_flux_values[v, primary_i_node_index, primary_j_node_index,
         primary_direction_index, primary_element_index] = flux_primary[v]
@@ -170,7 +175,7 @@ Base.@propagate_inbounds function tfsf_interface_flux!(surface_flux_values,
     return nothing
 end
 
-for Material in (Any, Heterogeneous)
+for Material in (Any, HeterogeneousMaterial)
     @eval Base.@propagate_inbounds function Trixi.calc_interface_flux!(surface_flux_values,
                                                                        ::Type{<:TFSFMesh},
                                                                        have_nonconservative_terms::Trixi.False,

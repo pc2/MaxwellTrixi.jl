@@ -51,6 +51,7 @@ The state starts with `(Ex, Ey, Ez, Hx, Hy, Hz)`. Its remaining blocks are:
 | Model option | Additional components |
 |:--|:--|
 | `Heterogeneous()` | `epsilon`, `mu`, `sigma`, then the parameters of each pole |
+| `HeterogeneousAuxiliary()` | None, the same parameters are auxiliary variables |
 | Each Drude pole | Three polarization-current components |
 | Each Lorentz pole | Three polarization and three current components |
 | `UPML()` | Six auxiliary components `(px, py, pz, qx, qy, qz)` |
@@ -63,9 +64,23 @@ therefore follow element faces. These passive parameters are distinct from the
 dynamical polarization and PML components, which have zero flux but nonzero
 sources.
 
+`HeterogeneousAuxiliary()` keeps the same parameters in the auxiliary variables of Trixi.jl instead of the state.
+The time integration then only advances the fields, currents and PML components, which saves a third of the state and about a quarter of the right-hand side time for a nondispersive medium.
+Trixi.jl supports auxiliary variables only for `DGSEM` on `P4estMesh` without adaptive mesh refinement, so `Heterogeneous()` remains the model for `DGMulti` and adaptive meshes.
+The auxiliary variables are evaluated per node, so the semidiscretization starts from the default material and `set_materials!` assigns the materials per element:
+
+```julia
+equations = MaxwellEquations3D(HeterogeneousAuxiliary())
+semi = SemidiscretizationHyperbolic(mesh, equations, initial_condition, solver;
+                                    boundary_conditions,
+                                    aux_field = default_material_field)
+set_materials!(semi, material_at)
+```
+
 ```@docs
 Material
 set_materials!
+default_material_field
 permittivity
 ```
 

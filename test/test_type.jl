@@ -118,6 +118,49 @@ include("test_trixi.jl")
             end
         end
     end
+    @timed_testset "Maxwell 3D heterogeneous auxiliary" begin
+        for RealT in (Float32, Float64)
+            drude = DrudePole(one(RealT), RealT(0.1))
+            lorentz = LorentzPole(one(RealT), RealT(2), RealT(0.1))
+            equations = @inferred MaxwellEquations3D(HeterogeneousAuxiliary(), UPML();
+                                                     epsilon = one(RealT),
+                                                     drude = (drude,),
+                                                     lorentz = (lorentz,))
+            @test equations isa MaxwellEquations3D{HeterogeneousAuxiliary, <:Any, UPML,
+                                     21, RealT}
+            @test Trixi.nauxvariables(equations) == 8
+
+            x = SVector(RealT(1.25), zero(RealT), zero(RealT))
+            t = zero(RealT)
+            u_ll = SVector(ntuple(i -> RealT(i), 21))
+            u_rr = SVector(ntuple(i -> RealT(2 + i), 21))
+            aux_ll = @inferred default_material_field(x, equations)
+            @test eltype(aux_ll) == RealT && length(aux_ll) == 8
+            aux_rr = 2 * aux_ll
+            normal_direction = SVector(one(RealT), one(RealT), zero(RealT))
+
+            for direction in (1, 2, 3, normal_direction)
+                @test eltype(@inferred flux(u_ll, aux_ll, direction, equations)) == RealT
+                @test eltype(@inferred flux_upwind(u_ll, u_rr, aux_ll, aux_rr, direction,
+                                                   equations)) == RealT
+            end
+            @test eltype(@inferred Trixi.max_abs_speeds(u_ll, aux_ll, equations)) == RealT
+            @test eltype(@inferred cons2entropy(u_ll, aux_ll, equations)) == RealT
+            @test typeof(@inferred energy_total(u_ll, aux_ll, equations)) == RealT
+            profile = PMLProfile(SVector(-RealT(1.5), -RealT(1.5), -RealT(1.5)),
+                                 SVector(RealT(1.5), RealT(1.5), RealT(1.5)), RealT(0.5))
+            sources = CombinedSourceTerms(SourceTermsPML(profile), source_terms_dispersive,
+                                          source_terms_conductivity)
+            @test eltype(@inferred sources(u_ll, aux_ll, x, t, equations)) == RealT
+            for boundary_condition in (boundary_condition_perfect_electric_conductor,
+                                       boundary_condition_perfect_magnetic_conductor,
+                                       boundary_condition_silver_mueller)
+                @test eltype(@inferred boundary_condition(u_ll, aux_ll, normal_direction,
+                                                          x, t, flux_upwind, equations)) ==
+                      RealT
+            end
+        end
+    end
     @timed_testset "Sources and incident fields" begin
         for RealT in (Float32, Float64)
             equations = MaxwellEquations3D(epsilon = one(RealT), mu = one(RealT))

@@ -221,12 +221,13 @@ end
                                  "elixir_maxwell_3d_fresnel.jl"))
     errors = analysis_callback(sol)
     # half the degrees of freedom of the tetrahedral mesh at the same cell size
-    @test maximum(errors.l2[1:6]) < 5e-2
-    @test all(iszero, errors.l2[7:9]) && all(iszero, errors.linf[7:9])
-    # passive material components stay fixed
-    u = Trixi.wrap_array(sol.u[end], semi)
-    @test all(x -> x in (1.0, 4.0), view(u, 7, :, :, :, :))
-    @test all(==(1.0), view(u, 8, :, :, :, :)) && all(iszero, view(u, 9, :, :, :, :))
+    @test maximum(errors.l2) < 5e-2
+    # the materials are auxiliary variables, so the state only carries the fields
+    @test nvariables(semi.equations) == 6
+    aux = semi.cache.aux_vars.aux
+    @test all(x -> x in (1.0, 4.0), view(aux, 1, :, :, :, :))
+    @test all(==(1.0), view(aux, 2, :, :, :, :)) &&
+          all(iszero, view(aux, 3, :, :, :, :))
     @test_allocations(Trixi.rhs_hyperbolic!, semi, sol, 1000)
 end
 
@@ -276,7 +277,7 @@ end
                         refine_interface=true)
     @test Trixi.nmortars(semi.cache.mortars) > 0
     errors = analysis_callback(sol)
-    @test maximum(errors.l2[1:6]) < 5e-2
+    @test maximum(errors.l2) < 5e-2
     @test_allocations(Trixi.rhs_hyperbolic!, semi, sol, 1000)
 end
 
