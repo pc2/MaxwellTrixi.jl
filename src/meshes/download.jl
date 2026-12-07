@@ -1,6 +1,7 @@
 const NODAL_DG_GRIDS = "https://raw.githubusercontent.com/tcew/nodal-dg/master/nudg%2B%2B/trunk/Grid/3D/"
 const MIDG2_MESHES = "https://raw.githubusercontent.com/tcew/MIDG2/master/Meshes/"
-const OPENSEMBA_INPUTS = "https://raw.githubusercontent.com/OpenSEMBA/dgtd/main/testData/maxwellInputs/"
+# OpenSEMBA/dgtd keeps these inputs only up to this commit.
+const OPENSEMBA_INPUTS = "https://raw.githubusercontent.com/OpenSEMBA/dgtd/de90a44676c0e1042745b9264f0a7860422dd0fb/testData/maxwellInputs/"
 
 """
     MESH_REGISTRY
