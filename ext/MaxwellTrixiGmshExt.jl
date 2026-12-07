@@ -17,7 +17,11 @@ function MaxwellTrixi._read_gmsh(path::AbstractString; size_factor = 1.0, order 
             # a geometry file: mesh it, scaling all prescribed sizes by size_factor
             gmsh.option.setNumber("Mesh.CharacteristicLengthFactor", size_factor)
             gmsh.model.mesh.generate(3)
-            order == 2 && gmsh.model.mesh.setOrder(2)
+            if order == 2
+                gmsh.model.mesh.setOrder(2)
+                # Curving the boundary edges can invert elements, which the high-order optimization untangles by moving their nodes.
+                gmsh.model.mesh.optimize("HighOrder")
+            end
         elseif size_factor != 1.0 || order != 1
             throw(ArgumentError("size_factor and order apply to geometry files only, $path already contains a mesh"))
         end
