@@ -8,5 +8,4 @@ Trixi = "a7f1ee26-1774-49b1-8366-f1abc58fbfcb"
 MaxwellTrixi = "e32c1b01-4392-4ccd-ba64-a479455ba269"
 
 [sources]
-Trixi = {url = "https://github.com/trixi-framework/Trixi.jl.git", rev = "main"}
 MaxwellTrixi = {path = ".."}

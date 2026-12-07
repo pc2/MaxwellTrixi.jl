@@ -10,5 +10,4 @@ OrdinaryDiffEqLowStorageRK = "b0944070-b475-4768-8dec-fb6eb410534d"
 StaticArrays = "90137ffa-7385-5640-81b9-e52037218182"
 
 [sources]
-Trixi = {url = "https://github.com/trixi-framework/Trixi.jl.git", rev = "main"}
 MaxwellTrixi = {path = "../.."}

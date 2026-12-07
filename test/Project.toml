@@ -19,10 +19,9 @@ OrdinaryDiffEqLowStorageRK = "1.14, 2, 3"
 StaticArrays = "1"
 Test = "1"
 TestReports = "1.4"
-Trixi = "0.17"
+Trixi = "0.18.7"
 TrixiTest = "0.2.1"
 
 [sources]
-Trixi = {url = "https://github.com/trixi-framework/Trixi.jl.git", rev = "main"}
 # JuliaTesting/TestReports.jl#137 until 1.4.1 is released
 TestReports = {url = "https://github.com/kleinschmidt/TestReports.jl.git", rev = "6ca3275553de90f1314916e267fcb652979ede66"}

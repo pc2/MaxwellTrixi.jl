@@ -39,12 +39,10 @@ function divergence_buffers(uEltype, mesh::CurvedDGMultiMesh, dg)
             quadrature = zeros(uEltype, length(rd.wq)))
 end
 
-# Trixi's affine kernel returns the divergence times the Jacobian.
 function local_divergence!(local_divergence, element, vector_field, mesh::DGMultiMesh,
                            dg, cache, buffers)
     Trixi.compute_local_divergence!(local_divergence, element, vector_field, mesh, dg,
                                     cache)
-    local_divergence ./= mesh.md.J[1, element]
     return nothing
 end
 

@@ -19,8 +19,6 @@ MaxwellTrixiGmshExt = "Gmsh"
 Gmsh = "0.3"
 julia = "1.13"
 StaticArrays = "1"
-Trixi = "0.17"
+Trixi = "0.18.7"
 WriteVTK = "1.22"
 
-[sources]
-Trixi = {url = "https://github.com/trixi-framework/Trixi.jl.git", rev = "main"}

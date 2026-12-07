@@ -101,8 +101,9 @@ function (indicator::IndicatorSourceAndWave)(u, mesh, equations, dg, cache; kwar
 end
 
 # The indicator keeps no `alpha` cache, so it has nothing to hand to the solution file.
-function Trixi.get_element_variables!(element_variables, ::IndicatorSourceAndWave,
-                                      ::Trixi.AMRCallback)
+function Trixi.get_element_variables_indicator!(element_variables,
+                                                ::IndicatorSourceAndWave,
+                                                ::Trixi.AMRCallback)
     return nothing
 end
 

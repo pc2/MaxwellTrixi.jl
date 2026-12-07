@@ -833,7 +833,8 @@ end
     u0_fine = semidiscretize(semi_fine, (0.0, 1.0)).u0
     du = similar(u0_fine)
     Trixi.rhs_hyperbolic!(du, u0_fine, semi_fine, t)
-    current = Trixi.integrate((u, equations) -> u[1:3], du, semi_fine;
+    current = Trixi.integrate((u, equations) -> SVector(u[1], u[2], u[3]), du,
+                              semi_fine;
                               normalize = false)
     @test isapprox(current, expected; atol = 1.0e-4 * norm(expected))
     semi_fine = SemidiscretizationHyperbolic(fine_mesh, equations,
@@ -841,7 +842,8 @@ end
                                              solver; boundary_conditions,
                                              source_terms = dipole)
     Trixi.rhs_hyperbolic!(du, u0_fine, semi_fine, t)
-    current = Trixi.integrate((u, equations) -> u[1:3], du, semi_fine;
+    current = Trixi.integrate((u, equations) -> SVector(u[1], u[2], u[3]), du,
+                              semi_fine;
                               normalize = false)
     @test !isapprox(current, expected; atol = 1.0e-2 * norm(expected))
 end

@@ -35,11 +35,11 @@ Currently they cover
 
 ## Installation
 
-The package currently needs Trixi.jl `main`, which includes 3D `DGMulti` slicing. In a Julia 1.13 or newer session:
+The package needs Trixi.jl v0.18.7 or newer. In a Julia 1.13 or newer session:
 
 ```julia
 using Pkg
-Pkg.add(url = "https://github.com/trixi-framework/Trixi.jl.git", rev = "main")
+Pkg.add("Trixi")
 Pkg.develop(path = "path/to/MaxwellTrixi.jl")
 Pkg.instantiate()
 ```

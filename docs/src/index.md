@@ -22,7 +22,7 @@ excitation, boundary conditions, mesh import and diagnostics.
 
 ## Running an example
 
-Use Julia 1.13 or newer and Trixi.jl `main`. From the repository root:
+Use Julia 1.13 or newer and Trixi.jl v0.18.7 or newer. From the repository root:
 
 ```sh
 julia --project=examples -e 'using Pkg; Pkg.instantiate()'

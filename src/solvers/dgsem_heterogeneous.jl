@@ -10,6 +10,7 @@ Base.@propagate_inbounds function Trixi.calc_interface_flux!(surface_flux_values
                                                              surface_integral,
                                                              SolverT::Type{<:Trixi.DG},
                                                              u_interface,
+                                                             aux_interface,
                                                              interface_index,
                                                              normal_direction,
                                                              primary_i_node_index,
@@ -75,7 +76,8 @@ Base.@propagate_inbounds function Trixi.calc_mortar_flux!(fstar_primary, fstar_s
                                                           surface_integral, dg::Trixi.DG,
                                                           cache, mortar_index,
                                                           position_index, normal_direction,
-                                                          i_node_index, j_node_index)
+                                                          aux_node, i_node_index,
+                                                          j_node_index)
     (; u) = cache.mortars
     (; surface_flux) = surface_integral
     u_ll, u_rr = Trixi.get_surface_node_vars(u, equations, dg, position_index,

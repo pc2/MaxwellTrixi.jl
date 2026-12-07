@@ -109,7 +109,7 @@ end
 
 # DGSEM meshes: invert the polynomial element mapping by Newton iteration, then
 # interpolate with the tensor product Lagrange basis.
-function PointEvaluator(points, mesh::Trixi.AbstractMesh{3}, dg::DGSEM, cache)
+function PointEvaluator(points, mesh::Trixi.AbstractTensorProductMesh{3}, dg::DGSEM, cache)
     (; node_coordinates) = cache.elements
     nodes = dg.basis.nodes
     RealT = eltype(node_coordinates)
@@ -178,8 +178,8 @@ function locate_point(point, node_coordinates, nodes, weights, derivative;
     throw(ArgumentError("point $point lies outside the mesh"))
 end
 
-function evaluate_points(evaluator, u, mesh::Trixi.AbstractMesh{3}, equations,
-                         dg::DGSEM)
+function evaluate_points(evaluator, u, mesh::Trixi.AbstractTensorProductMesh{3},
+                         equations, dg::DGSEM)
     return map(eachindex(evaluator.elements)) do p
         element = evaluator.elements[p]
         value = zero(Trixi.get_node_vars(u, equations, dg, 1, 1, 1, element))

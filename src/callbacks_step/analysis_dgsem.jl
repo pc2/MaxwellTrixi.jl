@@ -54,7 +54,8 @@ function nodal_divergence!(divergence, u, indices, element, mesh::CurvedDGSEMMes
     return divergence
 end
 
-function divergence_norms(u, indices, mesh::Trixi.AbstractMesh{3}, dg::DGSEM, cache)
+function divergence_norms(u, indices, mesh::Trixi.AbstractTensorProductMesh{3}, dg::DGSEM,
+                          cache)
     (; weights) = dg.basis
     (; inverse_jacobian) = cache.elements
     num_nodes = Trixi.nnodes(dg)
@@ -73,22 +74,26 @@ function divergence_norms(u, indices, mesh::Trixi.AbstractMesh{3}, dg::DGSEM, ca
     return sqrt(l2norm_squared), linfnorm
 end
 
-function Trixi.analyze(::Val{:l2_dive}, du, u, t, mesh::Trixi.AbstractMesh{3},
+function Trixi.analyze(::Val{:l2_dive}, du, u, t,
+                       mesh::Trixi.AbstractTensorProductMesh{3},
                        equations::MaxwellEquations3D, dg::DGSEM, cache)
     return divergence_norms(u, electric_field_indices, mesh, dg, cache)[1]
 end
 
-function Trixi.analyze(::Val{:linf_dive}, du, u, t, mesh::Trixi.AbstractMesh{3},
+function Trixi.analyze(::Val{:linf_dive}, du, u, t,
+                       mesh::Trixi.AbstractTensorProductMesh{3},
                        equations::MaxwellEquations3D, dg::DGSEM, cache)
     return divergence_norms(u, electric_field_indices, mesh, dg, cache)[2]
 end
 
-function Trixi.analyze(::Val{:l2_divh}, du, u, t, mesh::Trixi.AbstractMesh{3},
+function Trixi.analyze(::Val{:l2_divh}, du, u, t,
+                       mesh::Trixi.AbstractTensorProductMesh{3},
                        equations::MaxwellEquations3D, dg::DGSEM, cache)
     return divergence_norms(u, magnetic_field_indices, mesh, dg, cache)[1]
 end
 
-function Trixi.analyze(::Val{:linf_divh}, du, u, t, mesh::Trixi.AbstractMesh{3},
+function Trixi.analyze(::Val{:linf_divh}, du, u, t,
+                       mesh::Trixi.AbstractTensorProductMesh{3},
                        equations::MaxwellEquations3D, dg::DGSEM, cache)
     return divergence_norms(u, magnetic_field_indices, mesh, dg, cache)[2]
 end
