@@ -739,13 +739,9 @@ evaluated with the surface flux of the scheme.
 """
 const boundary_condition_perfect_electric_conductor = BoundaryConditionPerfectElectricConductor()
 
-@inline function (::BoundaryConditionPerfectElectricConductor)(u_inner,
-                                                               normal_direction::AbstractVector,
-                                                               x, t, surface_flux,
-                                                               equations::MaxwellEquations3D)
-    u_outer = assemble(-electric_field(u_inner), magnetic_field(u_inner), u_inner,
-                       equations)
-    return surface_flux(u_inner, u_outer, normal_direction, equations)
+@inline function boundary_state(::BoundaryConditionPerfectElectricConductor, u_inner, x, t,
+                                equations)
+    return assemble(-electric_field(u_inner), magnetic_field(u_inner), u_inner, equations)
 end
 
 struct BoundaryConditionPerfectMagneticConductor end
@@ -757,13 +753,9 @@ evaluated with the surface flux of the scheme.
 """
 const boundary_condition_perfect_magnetic_conductor = BoundaryConditionPerfectMagneticConductor()
 
-@inline function (::BoundaryConditionPerfectMagneticConductor)(u_inner,
-                                                               normal_direction::AbstractVector,
-                                                               x, t, surface_flux,
-                                                               equations::MaxwellEquations3D)
-    u_outer = assemble(electric_field(u_inner), -magnetic_field(u_inner), u_inner,
-                       equations)
-    return surface_flux(u_inner, u_outer, normal_direction, equations)
+@inline function boundary_state(::BoundaryConditionPerfectMagneticConductor, u_inner, x, t,
+                                equations)
+    return assemble(electric_field(u_inner), -magnetic_field(u_inner), u_inner, equations)
 end
 
 struct BoundaryConditionSilverMueller end
@@ -776,14 +768,13 @@ the scheme. Exact for normal incidence only.
 """
 const boundary_condition_silver_mueller = BoundaryConditionSilverMueller()
 
-@inline function (::BoundaryConditionSilverMueller)(u_inner,
-                                                    normal_direction::AbstractVector,
-                                                    x, t, surface_flux,
-                                                    equations::MaxwellEquations3D)
+@inline function boundary_state(::BoundaryConditionSilverMueller, u_inner, x, t,
+                                equations)
     zero_field = zero(electric_field(u_inner))
-    u_outer = assemble(zero_field, zero_field, u_inner, equations)
-    return flux_upwind(u_inner, u_outer, normal_direction, equations)
+    return assemble(zero_field, zero_field, u_inner, equations)
 end
+
+@inline boundary_flux(::BoundaryConditionSilverMueller, surface_flux) = flux_upwind
 
 """
     BoundaryConditionIncidentField(incident_field)
@@ -796,20 +787,29 @@ struct BoundaryConditionIncidentField{F}
     incident_field::F
 end
 
-@inline function (boundary_condition::BoundaryConditionIncidentField)(u_inner,
-                                                                      normal_direction::AbstractVector,
-                                                                      x, t, surface_flux,
-                                                                      equations::MaxwellEquations3D)
+@inline function boundary_state(boundary_condition::BoundaryConditionIncidentField,
+                                u_inner, x, t, equations)
     u_incident = boundary_condition.incident_field(x, t, equations)
-    u_outer = assemble(electric_field(u_incident), magnetic_field(u_incident), u_inner,
-                       equations)
-    return surface_flux(u_inner, u_outer, normal_direction, equations)
+    return assemble(electric_field(u_incident), magnetic_field(u_incident), u_inner,
+                    equations)
 end
 
 const MaxwellBoundaryCondition = Union{BoundaryConditionPerfectElectricConductor,
                                        BoundaryConditionPerfectMagneticConductor,
                                        BoundaryConditionSilverMueller,
                                        BoundaryConditionIncidentField}
+
+# The exterior state of `boundary_state` is evaluated with the surface flux of the scheme, except where `boundary_flux` prescribes another flux.
+@inline boundary_flux(boundary_condition, surface_flux) = surface_flux
+
+@inline function (boundary_condition::MaxwellBoundaryCondition)(u_inner,
+                                                                normal_direction::AbstractVector,
+                                                                x, t, surface_flux,
+                                                                equations::MaxwellEquations3D)
+    u_outer = boundary_state(boundary_condition, u_inner, x, t, equations)
+    return boundary_flux(boundary_condition, surface_flux)(u_inner, u_outer,
+                                                           normal_direction, equations)
+end
 
 # TreeMesh passes the axis and the side instead of a normal vector.
 @inline function (boundary_condition::MaxwellBoundaryCondition)(u_inner,
