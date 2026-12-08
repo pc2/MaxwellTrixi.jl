@@ -133,7 +133,7 @@ jobs:
         run: julia --threads=1 --project=docs docs/make.jl
       - name: Add the benchmark dashboard from the results branch
         run: |
-          if git fetch -q --depth 1 origin "${{ vars.BENCHMARK_BRANCH || 'hpc-results' }}" 2>/dev/null; then
+          if git fetch -q --depth 1 origin hpc-results 2>/dev/null; then
             git archive FETCH_HEAD bench | tar -x -C docs/build && echo "dashboard added"
           else
             echo "no benchmark branch yet"

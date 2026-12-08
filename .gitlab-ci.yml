@@ -1,12 +1,13 @@
-# Long simulations on the Otus Slurm runner. Pipelines start from GitHub
-# (.github/workflows/hpc.yml) or from the GitLab UI, never on pushes to the
-# mirror. FAMILIES selects the job families, comma separated:
-# validation, scaling. CHECKOUT_SHA and CHECKOUT_REPOSITORY run the jobs on
-# that commit instead of the pipeline's, for pull requests from any fork.
+# Long simulations on the Otus Slurm runner.
+# Pipelines start from GitHub through pc2/hpc-cb-workflow (.github/workflows/hpc.yml) or from the GitLab UI, never on pushes to the mirror.
+# A trigger runs only for the commit that the GitHub workflow pushed, so a later push to the same branch cannot run in its place.
+# FAMILIES selects the job families validation and scaling, joined by +.
 
 workflow:
   rules:
-    - if: $CI_PIPELINE_SOURCE == "trigger"
+    - if: >-
+        $CI_PIPELINE_SOURCE == "trigger" &&
+        $EXPECTED_COMMIT_SHA == $CI_COMMIT_SHA
     - if: $CI_PIPELINE_SOURCE == "web"
 
 stages: [prepare, run]
@@ -25,14 +26,6 @@ default:
     CI_JOB_JWT:
       aud: https://git.uni-paderborn.de
   before_script:
-    # a pull request run: the pipeline definition is the ref's, the code the pinned commit from GitHub
-    - |
-      if [ -n "${CHECKOUT_SHA:-}" ]; then
-        printf '%s' "$CHECKOUT_SHA" | grep -Eqx '[0-9a-f]{40}' || { echo "CHECKOUT_SHA is not a commit hash"; exit 1; }
-        git fetch -q --depth 1 "$CHECKOUT_REPOSITORY" "$CHECKOUT_SHA"
-        git checkout -q --force --detach "$CHECKOUT_SHA"
-        echo "checked out $CHECKOUT_SHA from $CHECKOUT_REPOSITORY"
-      fi
     - test -n "$CI_DEPOT_ROOT" || { echo "CI_DEPOT_ROOT is not set"; exit 1; }
     - module load lang/JuliaHPC/1.13.1-foss-2025a
     # our depot first, then whatever the module set or Julia's bundled depots
@@ -68,8 +61,9 @@ prepare:
     paths: [Manifest.toml, test/Manifest.toml, meshes/]
     expire_in: 1 week
 
-# One case per job. CASE selects the testset in test/test_hpc.jl, VARIANT one
-# of its variants; results land in results/<case>/<variant>/.
+# One case per job.
+# CASE selects the testset in test/test_hpc.jl, VARIANT one of its variants, the results land in results/<case>/<variant>/.
+# A successful job adds its measurements as the part <case>_<variant> of the benchmark suite BENCHMARK_SUITE, which the GitHub workflow collects from hpc-benchmarks/.
 .case:
   stage: run
   needs: [prepare]
@@ -81,9 +75,11 @@ prepare:
     - mkdir -p $RESULTS
     - echo "case $CASE, variant $VARIANT, $JULIA_NUM_THREADS threads, Slurm job $SLURM_JOB_ID"
     - TRIXI_TEST=hpc_$CASE HPC_VARIANT=$VARIANT HPC_RESULTS_DIR="$CI_PROJECT_DIR/results" julia --project -e 'using Pkg; Pkg.test()'
+    - mkdir -p "hpc-benchmarks/$BENCHMARK_SUITE"
+    - ci/benchmark.sh "$RESULTS/metrics.txt" > "hpc-benchmarks/$BENCHMARK_SUITE/${CASE}_$VARIANT.json"
   artifacts:
     when: always
-    paths: [results/]
+    paths: [results/, hpc-benchmarks/]
     reports:
       junit: results/*/*/junit.xml
       metrics: results/*/*/metrics.txt
@@ -94,6 +90,7 @@ validation:
   rules:
     - if: $FAMILIES =~ /validation/
   variables:
+    BENCHMARK_SUITE: HPC validation
     SCHEDULER_PARAMETERS: "$SCHEDULER_BASE -t 04:00:00 -N 1 -c 32"
   parallel:
     matrix:
@@ -107,6 +104,7 @@ scaling:
   variables:
     CASE: mie
     VARIANT: "t$THREADS"
+    BENCHMARK_SUITE: HPC scaling
     SCHEDULER_PARAMETERS: "$SCHEDULER_BASE -t 00:30:00 -N 1 -c $THREADS"
   parallel:
     matrix:
