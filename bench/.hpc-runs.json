@@ -1,0 +1,7 @@
+{
+  "10323/168442/HPC scaling": {
+    "verdict": "success",
+    "summary": "Benchmark suite HPC scaling.\n\n| Measurement | Current | Baseline | Unit | Ratio | Status |\n| --- | --- | --- | --- | --- | --- |\n| mie/t1 PID | 4.096470976813881e-07 | 3.2646511654629406e-07 | s | 1.255 | warning |\n| mie/t1 time per DOF per rhs | 3.674320610062457e-07 | 2.7621423268809246e-07 | s | 1.330 | warning |\n| mie/t16 PID | 7.3376918600893965e-06 | 7.410802533423603e-06 | s | 0.990 | ok |\n| mie/t16 time per DOF per rhs | 6.336536880416584e-06 | 6.309642607294822e-06 | s | 1.004 | ok |\n| mie/t2 PID | 7.627467825443642e-07 | 7.193634733997237e-07 | s | 1.060 | ok |\n| mie/t2 time per DOF per rhs | 6.695639597868496e-07 | 6.030521161683484e-07 | s | 1.110 | ok |\n| mie/t4 PID | 2.015709573750167e-06 | 1.7117470030540204e-06 | s | 1.178 | warning |\n| mie/t4 time per DOF per rhs | 1.798211950308797e-06 | 1.4414592568055617e-06 | s | 1.247 | warning |\n| mie/t8 PID | 3.651365085264465e-06 | 3.9962669015240435e-06 | s | 0.914 | ok |\n| mie/t8 time per DOF per rhs | 3.188687698006388e-06 | 3.4638723538447e-06 | s | 0.921 | ok |\n\nBaseline commit 79c7ef92f37f050e867b9819b656ec2d233ea75d.\n\nMeasured commit 631fbf53f8c9607abc5cc44fe98f5b3e22556a1d, benchmark result success with 4 warnings.\n\nWarning threshold 115%, failure threshold 150%.\n",
+    "warnings": 4
+  }
+}
