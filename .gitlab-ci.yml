@@ -26,10 +26,11 @@ default:
     CI_JOB_JWT:
       aud: https://git.uni-paderborn.de
   before_script:
-    - test -n "$CI_DEPOT_ROOT" || { echo "CI_DEPOT_ROOT is not set"; exit 1; }
+    # the Julia depot, the MPI wrapper and the reference solver live below this directory on the parallel file system
+    - export CI_DEPOT_ROOT="/scratch/pc2-mitarbeiter/papeg/MaxwellTrixi-ci-depot"
     - module load lang/JuliaHPC/1.13.3-foss-2025a
-    # our depot first, then whatever the module set or Julia's bundled depots
-    - export JULIA_DEPOT_PATH="$CI_DEPOT_ROOT/julia-depot:${JULIA_DEPOT_PATH:-}"
+    # our depot first, the empty entry at the end adds the depots bundled with Julia and leaves out the user depot ~/.julia
+    - export JULIA_DEPOT_PATH="$CI_DEPOT_ROOT/julia-depot:"
     # MPI through MPItrampoline and the MPIwrapper built by prepare, see hpc/preferences
     - export JULIA_LOAD_PATH="@:$CI_PROJECT_DIR/hpc/preferences:${JULIA_LOAD_PATH:-}"
     - export MPITRAMPOLINE_LIB=$(ls "$CI_DEPOT_ROOT"/mpiwrapper/lib*/libmpiwrapper.so 2>/dev/null | head -n 1)
@@ -39,8 +40,8 @@ default:
     # UCX must not install its signal handlers, Julia's garbage collector relies on handling the fault itself
     - export UCX_ERROR_SIGNALS=
     - export UCX_WARN_UNUSED_ENV_VARS=n
-    # login and compute nodes are AMD EPYC 9655
-    - export JULIA_CPU_TARGET=znver5
+    # JULIA_CPU_TARGET stays unset, login and compute nodes are AMD EPYC 9655 and share the caches of the native target.
+    # With a named target HostCPUFeatures fixes the vector extensions by that name, and it does not know znver5, so LoopVectorization and Octavian would use SSE2 only.
     - export JULIA_NUM_THREADS=${SLURM_CPUS_PER_TASK:-1}
 
 # On the login node: fills the depot, builds the MPI wrapper and the reference solver, fetches meshes.

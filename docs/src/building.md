@@ -87,6 +87,7 @@ The pipeline runs the degrees 2 and 3 on the levels 0 and 1, and degree 3 on lev
 Each solver runs three times and the fastest run counts, level 2 runs once and over a quarter of the time span.
 OpenSEMBA/dgtd runs with its element-local operator `hesthaven`, and on level 0 also with its default operator `global`, whose assembled matrix is too large on finer levels.
 MaxwellTrixi also runs with the time integrators CarpenterKennedy2N54, NDBLSRK144 and the error-based RDPK3SpFSAL49, which shows their cost at the same spatial accuracy.
+Each integrator with a fixed step uses two thirds of its largest stable step, which the test takes from the spectral radius of the right-hand side.
 `metrics.txt` holds one group of values per solver and time integrator, told apart by the labels `solver` and `integrator`.
 `pid_seconds` is the wall time of the time loop per degree of freedom and right-hand side call, `time_per_dof_per_rhs_seconds` counts the right-hand side alone, and `probe_absolute_error` is the largest error against the exact mode at 64 points.
 `hpc/install_opensemba.sh <prefix>` builds the reference solver and `OPENSEMBA_DGTD` names its executable, without it only MaxwellTrixi runs.
@@ -100,9 +101,8 @@ MPI wrapper and downloads the meshes, then one Slurm job per case.
 For the family `reference` it also builds the reference solver into `CI_DEPOT_ROOT`.
 `FAMILIES` selects `validation`, `scaling` and `reference`, joined by `+`. `SCHEDULER_BASE` carries the
 account, partition and memory, each job adds its walltime and cores. Pipelines run only when started
-from GitHub or from the GitLab UI, never on pushes to the mirror. The GitLab
-project needs the CI/CD variable `CI_DEPOT_ROOT`, an absolute path on the
-parallel file system.
+from GitHub or from the GitLab UI, never on pushes to the mirror.
+`CI_DEPOT_ROOT` in `.gitlab-ci.yml` names the directory on the parallel file system that holds the Julia depot, the MPI wrapper and the reference solver.
 
 **Actions → HPC → Run workflow** starts the pipeline through the reusable workflow [pc2/hpc-cb-workflow](https://github.com/pc2/hpc-cb-workflow), which `.github/workflows/hpc.yml` pins to a reviewed commit.
 It force pushes the commit to the same branch of the GitLab project, triggers the pipeline with the chosen families and waits for it.
@@ -140,10 +140,7 @@ On the GitLab project, once:
 3. **Settings → Repository → Protected branches**: allow the token to push and force push `main`.
 4. **Settings → CI/CD → Pipeline trigger tokens**: add a token.
    It can only start pipelines.
-5. **Settings → CI/CD → Variables**: add `CI_DEPOT_ROOT` with an absolute path on the parallel file system, for example `/scratch/<project>/<user>/MaxwellTrixi-ci`.
-   The runner does not expand `$PC2PFS` here.
-   Leave "Protect variable" off.
-6. Note the project ID from the project overview page (three circles in the top right).
+5. Note the project ID from the project overview page (three circles in the top right).
 
 On GitHub, from the repository, each `gh secret set` prompts for its value:
 

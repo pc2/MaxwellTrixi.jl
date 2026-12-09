@@ -24,12 +24,14 @@ end
 # Level 2 takes sixteen times as long per simulated time as level 1, so it runs once and over a quarter of the time.
 const FINAL_TIME = LEVEL < 2 ? 1.0 : 0.25
 const REPETITIONS = LEVEL < 2 ? 3 : 1
-# CFL numbers of Trixi's step size estimate, at most two thirds of the largest stable ones at the polynomial degrees 2 and 3.
-const FIXED_STEP_INTEGRATORS = ("RK4" => (RK4(), 1.0),
+# Integrators with a fixed step, and how far their stability regions reach along the negative real axis.
+const FIXED_STEP_INTEGRATORS = ("RK4" => (RK4(), 2.785),
                                 "CarpenterKennedy2N54" => (CarpenterKennedy2N54(williamson_condition = false),
-                                                           2.0),
+                                                           4.656),
                                 "NDBLSRK144" => (NDBLSRK144(williamson_condition = false),
-                                                 8.0))
+                                                 18.521))
+# Fraction of the largest stable step that these integrators use.
+const STEP_FRACTION = 2 / 3
 # Tolerance of the error-based step size control of RDPK3SpFSAL49.
 const TOLERANCE = 1.0e-6
 # Points inside the unit cube, away from the nodal planes of the mode.
@@ -49,6 +51,20 @@ const OPENSEMBA_OPERATORS = LEVEL == 0 ? ("hesthaven", "global") : ("hesthaven",
 function probe_error(states, exact)
     maximum(maximum(abs, state - reference)
             for (state, reference) in zip(states, exact))
+end
+
+# Largest magnitude of the eigenvalues of the right-hand side, by power iteration.
+# With upwind fluxes this eigenvalue is real and negative, so it sets the largest stable step of the integrators above.
+# Trixi's step size estimate does not follow it across the refinement levels.
+function spectral_radius(ode; iterations = 100)
+    state, image = copy(ode.u0), similar(ode.u0)
+    growth = 0.0
+    for _ in 1:iterations
+        ode.f(image, state, ode.p, 0.0)
+        growth = sqrt(sum(abs2, image) / sum(abs2, state))
+        state .= image ./ growth
+    end
+    return growth
 end
 
 # The fastest of several solves, with the wall time of the time loop and the calls and seconds of the right-hand side.
@@ -196,18 +212,15 @@ ode = semidiscretize(semi, (0.0, FINAL_TIME))
 warmup = semidiscretize(semi, (0.0, FINAL_TIME / 100))
 evaluator = PointEvaluator(PROBE_POINTS, semi)
 exact = [initial_condition_cavity(point, FINAL_TIME, equations) for point in PROBE_POINTS]
-# Trixi's estimate of the time step at the CFL number one
-unit_step = get_proposed_dt(init(ode, CarpenterKennedy2N54(williamson_condition = false);
-                                 dt = 1.0, save_everystep = false,
-                                 callback = StepsizeCallback(cfl = 1.0)))
+radius = spectral_radius(ode)
 
 report_set = @testset ReportingTestSet "reference $CASE $VARIANT" begin
     reference_steps = 0
     reference_states = nothing
     reference_error = NaN
-    @testset "MaxwellTrixi $name" for (name, (algorithm, cfl)) in FIXED_STEP_INTEGRATORS
+    @testset "MaxwellTrixi $name" for (name, (algorithm, extent)) in FIXED_STEP_INTEGRATORS
         labels = (; solver = "maxwelltrixi", integrator = name)
-        steps = ceil(Int, FINAL_TIME / (cfl * unit_step))
+        steps = ceil(Int, FINAL_TIME * radius / (STEP_FRACTION * extent))
         best = timed_solve(ode, warmup, algorithm; dt = FINAL_TIME / steps,
                            adaptive = false)
         states = evaluator(best.sol.u[end], semi)
