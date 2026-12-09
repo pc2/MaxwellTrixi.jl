@@ -83,6 +83,14 @@ with declared compact numerical support is projected near that support; the
 remaining terms are evaluated at nodes. The dipole declares a ball of radius
 five source widths, beyond which direct sampling is used.
 
+## Threads
+
+Trixi runs its loops over the elements on Julia threads, `julia --threads=<n>` sets their number.
+On tetrahedra Trixi applies the dense operators of one element with a threaded matrix-vector product inside these loops, which costs far more than the product itself.
+MaxwellTrixi replaces these products with serial ones in `src/solvers/dgmulti_element_products.jl`, until Trixi does so itself.
+This holds for every `DGMulti` solver of a session that has loaded MaxwellTrixi, and it does not change the results.
+For timings pin the threads to cores, for example with [ThreadPinning.jl](https://github.com/carstenbauer/ThreadPinning.jl) as the cluster tests do.
+
 ## Time stepping and adaptive meshes
 
 All elixirs use the explicit Runge–Kutta method `CarpenterKennedy2N54` with a
