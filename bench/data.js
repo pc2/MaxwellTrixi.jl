@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796758708125,
+  "lastUpdate": 1796842032098,
   "repoUrl": "https://github.com/pc2/MaxwellTrixi.jl",
   "entries": {
     "HPC validation": [
@@ -314,6 +314,522 @@ window.BENCHMARK_DATA = {
             "value": 0.000003188687698006388,
             "unit": "s",
             "extra": "threads=8, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168442"
+          }
+        ]
+      }
+    ],
+    "HPC reference": [
+      {
+        "commit": {
+          "author": {
+            "name": "Gerrit Pape",
+            "username": "papeg",
+            "email": "gerrit.pape@uni-paderborn.de"
+          },
+          "committer": {
+            "name": "Gerrit Pape",
+            "username": "papeg",
+            "email": "gerrit.pape@uni-paderborn.de"
+          },
+          "id": "bdb29275667a72a4fb2be21de32dcfaa7c286229",
+          "message": "use serial element products",
+          "timestamp": "2026-12-09T16:46:53Z",
+          "url": "https://github.com/pc2/MaxwellTrixi.jl/commit/bdb29275667a72a4fb2be21de32dcfaa7c286229"
+        },
+        "date": 1796842032090,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "cavity/p2l0 maxwelltrixi CarpenterKennedy2N54 PID",
+            "value": 1.8663568225271386e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p2l0 maxwelltrixi CarpenterKennedy2N54 time per DOF per rhs",
+            "value": 1.8047638354342404e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p2l0 maxwelltrixi CarpenterKennedy2N54 probe",
+            "value": 0.012011232737310064,
+            "unit": "absolute error",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p2l0 maxwelltrixi CarpenterKennedy2N54 l2",
+            "value": 0.0020423973650509405,
+            "unit": "absolute error",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p2l0 maxwelltrixi NDBLSRK144 PID",
+            "value": 1.870755650174201e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p2l0 maxwelltrixi NDBLSRK144 time per DOF per rhs",
+            "value": 1.8075245400964673e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p2l0 maxwelltrixi NDBLSRK144 probe",
+            "value": 0.012011224902242571,
+            "unit": "absolute error",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p2l0 maxwelltrixi NDBLSRK144 l2",
+            "value": 0.0020423973787612733,
+            "unit": "absolute error",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p2l0 maxwelltrixi RDPK3SpFSAL49 PID",
+            "value": 1.8946782822393582e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p2l0 maxwelltrixi RDPK3SpFSAL49 time per DOF per rhs",
+            "value": 1.8054700194345183e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p2l0 maxwelltrixi RDPK3SpFSAL49 probe",
+            "value": 0.012008065651567344,
+            "unit": "absolute error",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p2l0 maxwelltrixi RDPK3SpFSAL49 l2",
+            "value": 0.0020563525921931908,
+            "unit": "absolute error",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p2l0 maxwelltrixi RK4 PID",
+            "value": 1.838038417332568e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p2l0 maxwelltrixi RK4 time per DOF per rhs",
+            "value": 1.8055439425334103e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p2l0 maxwelltrixi RK4 probe",
+            "value": 0.012011233206772378,
+            "unit": "absolute error",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p2l0 maxwelltrixi RK4 l2",
+            "value": 0.002042397346172342,
+            "unit": "absolute error",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p2l0 opensemba_global RK4 PID",
+            "value": 4.307537639943379e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p2l0 opensemba_global RK4 time per DOF per rhs",
+            "value": 4.263527681026482e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p2l0 opensemba_global RK4 probe",
+            "value": 0.0119326,
+            "unit": "absolute error",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p2l0 opensemba_hesthaven RK4 PID",
+            "value": 1.231040621112684e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p2l0 opensemba_hesthaven RK4 time per DOF per rhs",
+            "value": 1.1983160377923074e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p2l0 opensemba_hesthaven RK4 probe",
+            "value": 0.0119326,
+            "unit": "absolute error",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p2l1 maxwelltrixi CarpenterKennedy2N54 PID",
+            "value": 2.1001368890370832e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p2l1 maxwelltrixi CarpenterKennedy2N54 time per DOF per rhs",
+            "value": 2.037188043107325e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p2l1 maxwelltrixi CarpenterKennedy2N54 probe",
+            "value": 0.0010828744447405473,
+            "unit": "absolute error",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p2l1 maxwelltrixi CarpenterKennedy2N54 l2",
+            "value": 0.00024326838748582995,
+            "unit": "absolute error",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p2l1 maxwelltrixi NDBLSRK144 PID",
+            "value": 2.104106553828613e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p2l1 maxwelltrixi NDBLSRK144 time per DOF per rhs",
+            "value": 2.0396081442493803e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p2l1 maxwelltrixi NDBLSRK144 probe",
+            "value": 0.0010828740900649925,
+            "unit": "absolute error",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p2l1 maxwelltrixi NDBLSRK144 l2",
+            "value": 0.00024326835913635395,
+            "unit": "absolute error",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p2l1 maxwelltrixi RDPK3SpFSAL49 PID",
+            "value": 2.1475237930843285e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p2l1 maxwelltrixi RDPK3SpFSAL49 time per DOF per rhs",
+            "value": 2.033335113679903e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p2l1 maxwelltrixi RDPK3SpFSAL49 probe",
+            "value": 0.0010828519488917361,
+            "unit": "absolute error",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p2l1 maxwelltrixi RDPK3SpFSAL49 l2",
+            "value": 0.00024353016384856533,
+            "unit": "absolute error",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p2l1 maxwelltrixi RK4 PID",
+            "value": 2.117488174776775e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p2l1 maxwelltrixi RK4 time per DOF per rhs",
+            "value": 2.0606083044918165e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p2l1 maxwelltrixi RK4 probe",
+            "value": 0.001082874462058097,
+            "unit": "absolute error",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p2l1 maxwelltrixi RK4 l2",
+            "value": 0.00024326838756895972,
+            "unit": "absolute error",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p2l1 opensemba_hesthaven RK4 PID",
+            "value": 1.721477558620112e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p2l1 opensemba_hesthaven RK4 time per DOF per rhs",
+            "value": 1.6805074500835802e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p2l1 opensemba_hesthaven RK4 probe",
+            "value": 0.00107228,
+            "unit": "absolute error",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l0 maxwelltrixi CarpenterKennedy2N54 PID",
+            "value": 2.3527774314366972e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l0 maxwelltrixi CarpenterKennedy2N54 time per DOF per rhs",
+            "value": 2.2914904656420633e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l0 maxwelltrixi CarpenterKennedy2N54 probe",
+            "value": 0.0009396421330364335,
+            "unit": "absolute error",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l0 maxwelltrixi CarpenterKennedy2N54 l2",
+            "value": 0.00020512725780972736,
+            "unit": "absolute error",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l0 maxwelltrixi NDBLSRK144 PID",
+            "value": 2.3581187000224419e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l0 maxwelltrixi NDBLSRK144 time per DOF per rhs",
+            "value": 2.294958958095399e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l0 maxwelltrixi NDBLSRK144 probe",
+            "value": 0.0009396441763391827,
+            "unit": "absolute error",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l0 maxwelltrixi NDBLSRK144 l2",
+            "value": 0.00020512719561063442,
+            "unit": "absolute error",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l0 maxwelltrixi RDPK3SpFSAL49 PID",
+            "value": 2.386361748332324e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l0 maxwelltrixi RDPK3SpFSAL49 time per DOF per rhs",
+            "value": 2.2974236445902409e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l0 maxwelltrixi RDPK3SpFSAL49 probe",
+            "value": 0.001006081404414827,
+            "unit": "absolute error",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l0 maxwelltrixi RDPK3SpFSAL49 l2",
+            "value": 0.00021398716271677293,
+            "unit": "absolute error",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l0 maxwelltrixi RK4 PID",
+            "value": 2.3335764405807602e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l0 maxwelltrixi RK4 time per DOF per rhs",
+            "value": 2.3000435191725275e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l0 maxwelltrixi RK4 probe",
+            "value": 0.0009396420270937345,
+            "unit": "absolute error",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l0 maxwelltrixi RK4 l2",
+            "value": 0.00020512725808465436,
+            "unit": "absolute error",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l0 opensemba_global RK4 PID",
+            "value": 8.782003891363943e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l0 opensemba_global RK4 time per DOF per rhs",
+            "value": 8.739781804109088e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l0 opensemba_global RK4 probe",
+            "value": 0.0008750274296567273,
+            "unit": "absolute error",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l0 opensemba_hesthaven RK4 PID",
+            "value": 1.0424860919173666e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l0 opensemba_hesthaven RK4 time per DOF per rhs",
+            "value": 1.006827435681735e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l0 opensemba_hesthaven RK4 probe",
+            "value": 0.0008750274296567273,
+            "unit": "absolute error",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l1 maxwelltrixi CarpenterKennedy2N54 PID",
+            "value": 2.889360110425347e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l1 maxwelltrixi CarpenterKennedy2N54 time per DOF per rhs",
+            "value": 2.822011956265535e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l1 maxwelltrixi CarpenterKennedy2N54 probe",
+            "value": 0.000027930137329129634,
+            "unit": "absolute error",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l1 maxwelltrixi CarpenterKennedy2N54 l2",
+            "value": 0.000012393875861566247,
+            "unit": "absolute error",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l1 maxwelltrixi NDBLSRK144 PID",
+            "value": 2.8800054954673586e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l1 maxwelltrixi NDBLSRK144 time per DOF per rhs",
+            "value": 2.8106959511733146e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l1 maxwelltrixi NDBLSRK144 probe",
+            "value": 0.00002793076795432059,
+            "unit": "absolute error",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l1 maxwelltrixi NDBLSRK144 l2",
+            "value": 0.00001239387399558804,
+            "unit": "absolute error",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l1 maxwelltrixi RDPK3SpFSAL49 PID",
+            "value": 2.9987885526391835e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l1 maxwelltrixi RDPK3SpFSAL49 time per DOF per rhs",
+            "value": 2.878900676573408e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l1 maxwelltrixi RDPK3SpFSAL49 probe",
+            "value": 0.00002724589737748695,
+            "unit": "absolute error",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l1 maxwelltrixi RDPK3SpFSAL49 l2",
+            "value": 0.000012711272983149107,
+            "unit": "absolute error",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l1 maxwelltrixi RK4 PID",
+            "value": 2.862028483100168e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l1 maxwelltrixi RK4 time per DOF per rhs",
+            "value": 2.7985336655650625e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l1 maxwelltrixi RK4 probe",
+            "value": 0.000027930104738421724,
+            "unit": "absolute error",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l1 maxwelltrixi RK4 l2",
+            "value": 0.000012393875860512511,
+            "unit": "absolute error",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l1 opensemba_hesthaven RK4 PID",
+            "value": 1.4964642195829576e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l1 opensemba_hesthaven RK4 time per DOF per rhs",
+            "value": 1.45167049253903e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "cavity/p3l1 opensemba_hesthaven RK4 probe",
+            "value": 0.00004597257034322233,
+            "unit": "absolute error",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
           }
         ]
       }
