@@ -1,7 +1,7 @@
 # Long simulations on the Otus Slurm runner.
 # Pipelines start from GitHub through pc2/hpc-cb-workflow (.github/workflows/hpc.yml) or from the GitLab UI, never on pushes to the mirror.
 # A trigger runs only for the commit that the GitHub workflow pushed, so a later push to the same branch cannot run in its place.
-# FAMILIES selects the job families validation and scaling, joined by +.
+# FAMILIES selects the job families validation, scaling and reference, joined by +.
 
 workflow:
   rules:
@@ -34,6 +34,8 @@ default:
     - export JULIA_LOAD_PATH="@:$CI_PROJECT_DIR/hpc/preferences:${JULIA_LOAD_PATH:-}"
     - export MPITRAMPOLINE_LIB=$(ls "$CI_DEPOT_ROOT"/mpiwrapper/lib*/libmpiwrapper.so 2>/dev/null | head -n 1)
     - export MPITRAMPOLINE_MPIEXEC="$CI_DEPOT_ROOT/mpiwrapper/bin/mpiwrapperexec"
+    # the reference solver that prepare builds for the family reference, read by test/test_reference.jl
+    - export OPENSEMBA_DGTD="$CI_DEPOT_ROOT/opensemba/bin/opensemba_dgtd"
     # UCX must not install its signal handlers, Julia's garbage collector relies on handling the fault itself
     - export UCX_ERROR_SIGNALS=
     - export UCX_WARN_UNUSED_ENV_VARS=n
@@ -41,7 +43,7 @@ default:
     - export JULIA_CPU_TARGET=znver5
     - export JULIA_NUM_THREADS=${SLURM_CPUS_PER_TASK:-1}
 
-# On the login node: fills the depot, builds the MPI wrapper, fetches meshes.
+# On the login node: fills the depot, builds the MPI wrapper and the reference solver, fetches meshes.
 prepare:
   stage: prepare
   tags: [otus-shell]
@@ -50,6 +52,8 @@ prepare:
   script:
     - echo "checkout in $CI_PROJECT_DIR, depot in $JULIA_DEPOT_PATH"
     - hpc/install_mpiwrapper.sh "$CI_DEPOT_ROOT/mpiwrapper"
+    # only the reference family needs the reference solver, its first build takes about four minutes
+    - if echo "$FAMILIES" | grep -q reference; then hpc/install_opensemba.sh "$CI_DEPOT_ROOT/opensemba"; fi
     - export MPITRAMPOLINE_LIB=$(ls "$CI_DEPOT_ROOT"/mpiwrapper/lib*/libmpiwrapper.so | head -n 1)
     - julia --project -e 'using Pkg; Pkg.instantiate(); Pkg.precompile()'
     - julia --project=test -e 'using Pkg; Pkg.instantiate(); Pkg.precompile()'
@@ -63,18 +67,21 @@ prepare:
 
 # One case per job.
 # CASE selects the testset in test/test_hpc.jl, VARIANT one of its variants, the results land in results/<case>/<variant>/.
+# THREADS sets the number of Julia threads when it differs from the cores of the job.
 # A successful job adds its measurements as the part <case>_<variant> of the benchmark suite BENCHMARK_SUITE, which the GitHub workflow collects from hpc-benchmarks/.
 .case:
   stage: run
   needs: [prepare]
   variables:
     VARIANT: default
+    TEST_PREFIX: hpc
   script:
     - test -f "$MPITRAMPOLINE_LIB" || { echo "no MPI wrapper below $CI_DEPOT_ROOT/mpiwrapper, run prepare first"; exit 1; }
     - export RESULTS=results/$CASE/$VARIANT
     - mkdir -p $RESULTS
+    - export JULIA_NUM_THREADS=${THREADS:-$JULIA_NUM_THREADS}
     - echo "case $CASE, variant $VARIANT, $JULIA_NUM_THREADS threads, Slurm job $SLURM_JOB_ID"
-    - TRIXI_TEST=hpc_$CASE HPC_VARIANT=$VARIANT HPC_RESULTS_DIR="$CI_PROJECT_DIR/results" julia --project -e 'using Pkg; Pkg.test()'
+    - TRIXI_TEST=${TEST_PREFIX}_$CASE HPC_VARIANT=$VARIANT HPC_RESULTS_DIR="$CI_PROJECT_DIR/results" julia --project -e 'using Pkg; Pkg.test()'
     - mkdir -p "hpc-benchmarks/$BENCHMARK_SUITE"
     - ci/benchmark.sh "$RESULTS/metrics.txt" > "hpc-benchmarks/$BENCHMARK_SUITE/${CASE}_$VARIANT.json"
   artifacts:
@@ -109,3 +116,20 @@ scaling:
   parallel:
     matrix:
       - THREADS: ["1", "2", "4", "8", "16"]
+
+# The cavity in MaxwellTrixi and in OpenSEMBA/dgtd, see test/test_reference.jl.
+# VARIANT p<polydeg>l<level> sets the polynomial degree and the refinement level.
+# Both solvers run on one thread, and each job takes a whole node, so that no other job disturbs the timings.
+reference:
+  extends: .case
+  rules:
+    - if: $FAMILIES =~ /reference/
+  variables:
+    CASE: cavity
+    TEST_PREFIX: reference
+    THREADS: "1"
+    BENCHMARK_SUITE: HPC reference
+    SCHEDULER_PARAMETERS: "$SCHEDULER_BASE -t 02:00:00 -N 1 --exclusive"
+  parallel:
+    matrix:
+      - VARIANT: [p2l0, p3l0, p2l1, p3l1, p3l2]

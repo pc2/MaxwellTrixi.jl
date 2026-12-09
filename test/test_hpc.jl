@@ -1,25 +1,15 @@
 module TestHPC
 
 using Test
-using TestReports
 using Trixi
 using MaxwellTrixi
-using DelimitedFiles: writedlm
 
 # Full-resolution simulations for the cluster. TRIXI_TEST=hpc_<case> selects
 # the case and HPC_VARIANT one of its variants: `default` runs the elixir as
 # it is with its reference checks, `short` and the timing variants t<n> run
 # a short time span without the checks, t<n> on n threads for the scaling.
-# Each run writes junit.xml with the test results, metrics.txt in OpenMetrics
-# format and data.csv to <case>/<variant>/ below HPC_RESULTS_DIR, by default
-# results/.
 
-const CASE = chopprefix(ENV["TRIXI_TEST"], "hpc_")
-const VARIANT = get(ENV, "HPC_VARIANT", "default")
-const RESULTS_DIR = joinpath(get(ENV, "HPC_RESULTS_DIR", pkgdir(MaxwellTrixi, "results")),
-                             CASE, VARIANT)
-const EXAMPLES_DIR = pkgdir(MaxwellTrixi, "examples")
-const MAXITERS = 10_000_000
+include("hpc_results.jl")
 
 timing_variant(variant) = occursin(r"^t\d+$", variant)
 checked_variant(variant) = variant == "default"
@@ -32,30 +22,6 @@ function overrides(variant)
     error("unknown variant $variant")
 end
 
-function repository_commit()
-    for key in ("CI_COMMIT_SHA", "GITHUB_SHA")
-        haskey(ENV, key) && return ENV[key]
-    end
-    try
-        return readchomp(`git -C $(pkgdir(MaxwellTrixi)) rev-parse HEAD`)
-    catch
-        return "unknown"
-    end
-end
-
-const LABELS = (; case = CASE, variant = VARIANT, threads = Threads.nthreads(), ranks = 1,
-                commit = repository_commit(), trixi = string(pkgversion(Trixi)),
-                julia = string(VERSION), pipeline = get(ENV, "CI_PIPELINE_ID", ""),
-                job = get(ENV, "CI_JOB_ID", ""), slurm_job = get(ENV, "SLURM_JOB_ID", ""))
-const METRICS = String[]
-
-# One OpenMetrics line per value; the labels identify the run.
-function record(name, value; labels...)
-    text = join(("$key=\"$label\"" for (key, label) in pairs(merge(LABELS, (; labels...)))),
-                ",")
-    push!(METRICS, "maxwelltrixi_$name{$text} $value")
-end
-
 # Trixi's performance indicators from its timer: time per DOF per rhs from the
 # rhs section, the PID from the wall time since the summary callback reset the
 # timer, without the analysis. TimerOutputs names the reset time differently
@@ -63,9 +29,7 @@ end
 function record_performance(semi, sol, wall_time)
     timer = Trixi.timer()
     sections = Trixi.TimerOutputs.todict(timer)["inner_timers"]
-    rhs = haskey(sections, "rhs!") ? sections["rhs!"] : sections["rhs_hyperbolic!"]
-    calls = rhs["n_calls"]
-    rhs_time = rhs["time_ns"] / 1e9
+    calls, rhs_time = rhs_timing()
     analysis_time = get(sections, "analyze solution", Dict("time_ns" => 0))["time_ns"] / 1e9
     started = hasfield(typeof(timer), :start_time) ? timer.start_time :
               timer.start_data.time
@@ -80,14 +44,6 @@ function record_performance(semi, sol, wall_time)
     record("wall_seconds", wall_time)
     record("time_per_dof_per_rhs_seconds", rhs_time * threads / (ndofs * calls))
     record("pid_seconds", solve_time * threads / (ndofs * calls))
-end
-
-function write_data(columns)
-    mkpath(RESULTS_DIR)
-    names = reshape([first(column) for column in columns], 1, :)
-    open(joinpath(RESULTS_DIR, "data.csv"), "w") do io
-        writedlm(io, [names; reduce(hcat, last.(columns))], ',')
-    end
 end
 
 refractive_index(material, frequency) = sqrt(relative_permittivity(material, frequency))
@@ -211,12 +167,7 @@ report_set = @testset ReportingTestSet "hpc $CASE $VARIANT" begin
     end
 end
 
-mkpath(RESULTS_DIR)
-write(joinpath(RESULTS_DIR, "metrics.txt"), join(METRICS, '\n') * '\n')
-open(joinpath(RESULTS_DIR, "junit.xml"), "w") do io
-    print(io, report(report_set))
-end
-println("results in $RESULTS_DIR")
+write_results(report_set)
 
 # a reporting testset is not counted by its parent, so its outcome is asserted here
 @testset "hpc $CASE $VARIANT passed" begin

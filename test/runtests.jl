@@ -38,4 +38,9 @@ const TRIXI_TEST = get(ENV, "TRIXI_TEST", "all")
     @time if startswith(TRIXI_TEST, "hpc_")
         include("test_hpc.jl")
     end
+
+    # the cavity against a reference solver on the cluster
+    @time if startswith(TRIXI_TEST, "reference_")
+        include("test_reference.jl")
+    end
 end
