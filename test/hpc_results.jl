@@ -1,8 +1,14 @@
-# Results of a cluster run, included by test_hpc.jl and test_reference.jl.
+# Thread pinning and results of a cluster run, included by test_hpc.jl and test_reference.jl.
 # Each run writes junit.xml with the test results, metrics.txt in OpenMetrics format and its data files to <case>/<variant>/ below HPC_RESULTS_DIR, by default results/.
 
 using TestReports
 using DelimitedFiles: writedlm
+using ThreadPinning: pinthreads, getcpuids
+
+# Threads that move between cores distort the timings, so each thread stays on one core of those that the job may use.
+# The main task runs on the interactive thread, which takes part in the threaded loops, so that pool is pinned as well.
+pinthreads(:affinitymask; threadpool = :all)
+println("Julia threads on the cores ", getcpuids(; threadpool = :all))
 
 const CASE = replace(ENV["TRIXI_TEST"], r"^(hpc|reference)_" => "")
 const VARIANT = get(ENV, "HPC_VARIANT", "default")

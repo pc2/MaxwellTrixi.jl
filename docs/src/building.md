@@ -74,9 +74,13 @@ TRIXI_TEST=hpc_mie julia --project -e 'using Pkg; Pkg.test()'
 The JUnit file comes from TestReports.jl inside the test process; the test
 project pins it to its fix for Julia 1.13 until the 1.4.1 release.
 
+The cluster tests pin each Julia thread to one core with [ThreadPinning.jl](https://github.com/carstenbauer/ThreadPinning.jl), since threads that move between cores distort the timings.
+They take the cores from the affinity mask of the process, which holds the cores of the Slurm job.
+
 The testset in `test/test_reference.jl` compares MaxwellTrixi with the solver [OpenSEMBA/dgtd](https://github.com/OpenSEMBA/dgtd) on the resonant cavity.
 `TRIXI_TEST=reference_cavity` selects it, `HPC_VARIANT=p<polydeg>l<level>` sets the polynomial degree and the refinement level.
 Both solvers read the mesh `3D_PEC.msh` of OpenSEMBA/dgtd and use upwind fluxes, the classical Runge-Kutta method with the same fixed step, and one thread.
+The reference solver runs on the core that the Julia thread is pinned to.
 In the pipeline each of these jobs takes a whole node, so that no other job disturbs the timings.
 On level 0 they compute on identical elements, on finer levels each refines the mesh itself into the same number of elements.
 The pipeline runs the degrees 2 and 3 on the levels 0 and 1, and degree 3 on level 2 with 1.6 million degrees of freedom.

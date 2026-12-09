@@ -10,6 +10,7 @@ using StaticArrays: SVector
 # The resonant cavity in MaxwellTrixi and in the reference solver OpenSEMBA/dgtd, timed in one process after the other on the same node.
 # TRIXI_TEST=reference_cavity selects it, HPC_VARIANT=p<polydeg>l<level> sets the polynomial degree and the refinement level.
 # Both solvers read the same mesh file and use upwind fluxes, the classical Runge-Kutta method with the same fixed step, and one thread.
+# The reference solver inherits the core that the Julia thread is pinned to.
 # On level 0 they compute on identical elements, on finer levels each refines the mesh itself.
 # OPENSEMBA_DGTD names the executable that hpc/install_opensemba.sh builds, without it only MaxwellTrixi runs.
 # MaxwellTrixi also runs with further time integrators, which compares them at the accuracy of the spatial discretization.
