@@ -8,14 +8,17 @@ function gambit_section(lines, name, start = 1)
 end
 
 """
-    read_gambit(path)
+    read_gambit(path; initial_refinement_level = 0)
 
 Read a linear tetrahedral mesh from a Gambit neutral file (`.neu`) into an
 [`ImportedMesh`](@ref). Element groups become element tags with the group
 name, boundary condition sets become face sets numbered in file order with the
 set name.
+The mesh is refined `initial_refinement_level` times by [`refine`](@ref).
 """
-read_gambit(path::AbstractString) = ImportedMesh(gambit_mesh_data(path))
+function read_gambit(path::AbstractString; initial_refinement_level = 0)
+    return refine(ImportedMesh(gambit_mesh_data(path)), initial_refinement_level)
+end
 
 # Parse a Gambit neutral file into plain arrays and dictionaries. Boundary faces
 # are returned as sorted vertex triples, independent of any face numbering.

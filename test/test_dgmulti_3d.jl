@@ -261,6 +261,20 @@ end
     @test_allocations(Trixi.rhs_hyperbolic!, semi, sol, 1000)
 end
 
+@trixi_testset "elixir_maxwell_3d_cavity_gambit.jl (convergence)" begin
+    using Trixi, MaxwellTrixi
+    # cube [-1, 1]^3 with 72 tetrahedra and the boundary set "Diri"
+    boundary_conditions = (; Diri = boundary_condition_perfect_electric_conductor)
+    eocs, _ = Trixi.convergence_test(@__MODULE__,
+                                     joinpath(EXAMPLES_DIR,
+                                              "elixir_maxwell_3d_cavity_gambit.jl"),
+                                     3; polydeg = 2, tspan = (0.0, 0.2),
+                                     mesh_file = download_mesh("F072.neu"),
+                                     boundary_conditions)
+    # the coarsest pair is pre-asymptotic, judge the finest refinement step
+    @test all(eocs[:l2][end, [3, 4, 5]] .> 2.75)
+end
+
 @trixi_testset "elixir_maxwell_3d_cavity_gmsh.jl" begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "elixir_maxwell_3d_cavity_gmsh.jl"),
                         tspan=(0.0, 0.2),

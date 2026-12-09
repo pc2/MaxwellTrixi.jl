@@ -13,6 +13,7 @@ solver = DGMulti(polydeg = 2, element_type = Tet(), approximation_type = Polynom
 
 set_sizes(imported) = Dict(key => length(faces) for (key, faces) in imported.face_sets)
 num_boundary_faces(mesh) = count(i -> mesh.md.FToF[i] == i, eachindex(mesh.md.FToF))
+group_volume(imported, mesh, group) = sum(mesh.md.wJq[:, imported.element_groups .== group])
 
 @testset "Mesh import" begin
 #! format: noindent
@@ -90,6 +91,49 @@ end
         coords = [vec(reshape(c, num_pts, :)[:, faces]) for c in (xf, yf, zf)]
         @test any(c -> all(≈(0, atol = 1e-12), c) || all(≈(1, atol = 1e-12), c), coords)
     end
+end
+
+@timed_testset "refine splits tetrahedra into eight and keeps tags" begin
+    coarse = read_gmsh(download_mesh("3D_TFSF.msh"))
+    fine = refine(coarse)
+    @test MaxwellTrixi.num_elements(fine) == 8 * MaxwellTrixi.num_elements(coarse)
+    @test fine.group_names == coarse.group_names
+    @test set_sizes(fine) == Dict(tag => 4 * size for (tag, size) in set_sizes(coarse))
+    # building the solver mesh fails for a nonconforming mesh, which has untagged boundary faces
+    coarse_mesh = DGMultiMesh(solver, coarse)
+    fine_mesh = DGMultiMesh(solver, fine)
+    @test keys(fine_mesh.boundary_faces) == keys(coarse_mesh.boundary_faces)
+    @test num_boundary_faces(fine_mesh) == 4 * num_boundary_faces(coarse_mesh)
+    # children stay in the volume group of their parent
+    for group in (1, 2)
+        @test group_volume(fine, fine_mesh, group) ≈
+              group_volume(coarse, coarse_mesh, group)
+    end
+
+    @test refine(coarse, 0) === coarse
+    @test MaxwellTrixi.num_elements(refine(coarse, 2)) == 64 * 248
+    @test_throws ArgumentError refine(coarse, -1)
+    @test_throws ArgumentError refine(read_gmsh(download_mesh("3D_Resonant_Sphere.msh")))
+end
+
+@timed_testset "readers refine by initial_refinement_level" begin
+    path = download_mesh("3D_TFSF.msh")
+    @test read_gmsh(path; initial_refinement_level = 1).EToV ==
+          refine(read_gmsh(path)).EToV
+    @test_throws ArgumentError read_gmsh(path; initial_refinement_level = -1)
+
+    imported = read_gambit(download_mesh("F072.neu"); initial_refinement_level = 2)
+    @test MaxwellTrixi.num_elements(imported) == 64 * 72
+    mesh = DGMultiMesh(solver, imported)
+    @test length(mesh.boundary_faces.Diri) == 16 * 54
+
+    # Gmsh refines a geometry file and places the new nodes on the curved surfaces
+    refined = read_gmsh(download_mesh("3D_RCS_SGBC_Sphere_Box.geo"); size_factor = 2.0,
+                        initial_refinement_level = 1)
+    VX, VY, VZ = refined.vertex_coordinates
+    radius(i) = sqrt(VX[i]^2 + VY[i]^2 + VZ[i]^2)
+    @test all(abs(radius(i) - 0.5) < 1e-8 for face in refined.face_sets[4]
+              for i in face)
 end
 
 @timed_testset "read_gmsh interior face sets and groups" begin

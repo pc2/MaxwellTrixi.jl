@@ -18,8 +18,10 @@ solver = DGMulti(polydeg = polydeg,
                  volume_integral = VolumeIntegralWeakForm())
 
 # cube [0, 1]^3 with 1227 tetrahedra from OpenSEMBA/dgtd, faces tagged 1 to 6
+# each refinement level splits every tetrahedron into eight
+initial_refinement_level = 0
 mesh_file = download_mesh("3D_PEC.msh")
-imported_mesh = read_gmsh(mesh_file)
+imported_mesh = read_gmsh(mesh_file; initial_refinement_level)
 mesh = DGMultiMesh(solver, imported_mesh)
 
 boundary_conditions = NamedTuple(Symbol("tag_", tag) => boundary_condition_perfect_electric_conductor

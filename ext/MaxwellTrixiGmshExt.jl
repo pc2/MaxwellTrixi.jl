@@ -1,11 +1,13 @@
 module MaxwellTrixiGmshExt
 
-using MaxwellTrixi: MaxwellTrixi, ImportedMesh
+using MaxwellTrixi: MaxwellTrixi, ImportedMesh, refine
 using Gmsh: gmsh
 
 function MaxwellTrixi._read_gmsh(path::AbstractString; size_factor = 1.0, order = 1,
-                                 verbose = false)
+                                 initial_refinement_level = 0, verbose = false)
     order in (1, 2) || throw(ArgumentError("order must be 1 or 2, got $order"))
+    initial_refinement_level >= 0 ||
+        throw(ArgumentError("initial_refinement_level must not be negative, got $initial_refinement_level"))
     isfile(path) || throw(ArgumentError("file $path does not exist"))
     initialized_here = !Bool(gmsh.isInitialized())
     initialized_here && gmsh.initialize()
@@ -13,10 +15,15 @@ function MaxwellTrixi._read_gmsh(path::AbstractString; size_factor = 1.0, order 
     gmsh.option.setNumber("General.Terminal", verbose ? 1 : 0)
     gmsh.open(path)
     try
-        if isempty(gmsh.model.mesh.getElements(3)[1])
+        from_geometry = isempty(gmsh.model.mesh.getElements(3)[1])
+        if from_geometry
             # a geometry file: mesh it, scaling all prescribed sizes by size_factor
             gmsh.option.setNumber("Mesh.CharacteristicLengthFactor", size_factor)
             gmsh.model.mesh.generate(3)
+            # Gmsh places the new boundary nodes on the geometry, which a refinement of the imported mesh cannot.
+            for _ in 1:initial_refinement_level
+                gmsh.model.mesh.refine()
+            end
             if order == 2
                 gmsh.model.mesh.setOrder(2)
                 # Curving the boundary edges can invert elements, which the high-order optimization untangles by moving their nodes.
@@ -25,7 +32,8 @@ function MaxwellTrixi._read_gmsh(path::AbstractString; size_factor = 1.0, order 
         elseif size_factor != 1.0 || order != 1
             throw(ArgumentError("size_factor and order apply to geometry files only, $path already contains a mesh"))
         end
-        return ImportedMesh(gmsh_mesh_data(path))
+        imported = ImportedMesh(gmsh_mesh_data(path))
+        return from_geometry ? imported : refine(imported, initial_refinement_level)
     finally
         gmsh.model.remove()
         gmsh.option.setNumber("General.Terminal", terminal)

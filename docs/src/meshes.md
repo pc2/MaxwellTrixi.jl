@@ -16,6 +16,7 @@ unless untagged boundaries are explicitly allowed.
 ImportedMesh
 read_gambit
 read_gmsh
+refine
 Trixi.DGMultiMesh(::Trixi.DGMulti{3}, ::ImportedMesh)
 MaxwellTrixi.face_set_key
 MaxwellTrixi.boundary_face_sets
@@ -28,6 +29,10 @@ map ``x=\Phi_K(r)``. Physical differentiation and quadrature use the map's
 metric terms and ``J=\det(\partial\Phi_K/\partial r)``. The solution degree is
 independent of the geometry degree. Higher-order imported Gmsh geometry is
 reduced to its corner vertices; it is not retained at arbitrary order.
+
+Uniform refinement works on the `ImportedMesh` and is therefore independent of the file format.
+Both readers apply it through `initial_refinement_level`, the variable that Trixi's `convergence_test` increments in an elixir.
+Only a Gmsh geometry file is refined by Gmsh itself, because new boundary nodes must lie on the curved geometry.
 
 ## Point evaluation
 

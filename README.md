@@ -12,6 +12,7 @@ Started at the JuliaCon 2026 hackathon to learn `Trixi.jl`.
 - Boundaries: perfect electric and magnetic conductors, Silver-Mueller, incident fields, uniaxial perfectly matched layer
 - Sources: Hertzian dipole with analytic reference field, plane waves with Gaussian or modulated signals, total-field/scattered-field injection on tetrahedra and `P4estMesh`, quadrature-projected sources for `DGSEM`
 - Gambit and Gmsh reader, quadratic Gmsh tetrahedra give curved elements
+- Uniform refinement of imported tetrahedral meshes, which makes Trixi's `convergence_test` work on them
 - VTK output writer with ParaView scripts in `utils/paraview/`, point probes (tetrahedra and all `DGSEM` meshes), divergence diagnostics
 - On-the-fly Fourier transform on surfaces (tetrahedra): scattering, extinction and absorption cross sections on the TF/SF surface, transmittance and reflectance on detector planes, with Mie series and Airy formula as references
 - Solvers: `DGMulti` on tetrahedra, `DGSEM` on `TreeMesh`, `StructuredMesh`, `P4estMesh` and `T8codeMesh`
