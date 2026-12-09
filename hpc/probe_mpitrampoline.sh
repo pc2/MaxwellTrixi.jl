@@ -9,7 +9,7 @@
 # PREFIX keeps the MPIwrapper installation, by default a scratch directory.
 # Every step continues on failure; the failures are the information.
 
-JULIA_MODULE=${JULIA_MODULE:-lang/JuliaHPC/1.13.1-foss-2025a}
+JULIA_MODULE=${JULIA_MODULE:-lang/JuliaHPC/1.13.3-foss-2025a}
 MPIWRAPPER_VERSION=${MPIWRAPPER_VERSION:-v2.11.0}
 PREFIX=${PREFIX:-$(mktemp -d)/mpiwrapper}
 

@@ -27,7 +27,7 @@ default:
       aud: https://git.uni-paderborn.de
   before_script:
     - test -n "$CI_DEPOT_ROOT" || { echo "CI_DEPOT_ROOT is not set"; exit 1; }
-    - module load lang/JuliaHPC/1.13.1-foss-2025a
+    - module load lang/JuliaHPC/1.13.3-foss-2025a
     # our depot first, then whatever the module set or Julia's bundled depots
     - export JULIA_DEPOT_PATH="$CI_DEPOT_ROOT/julia-depot:${JULIA_DEPOT_PATH:-}"
     # MPI through MPItrampoline and the MPIwrapper built by prepare, see hpc/preferences
