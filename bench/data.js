@@ -1,5 +1,5 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1796842032098,
+  "lastUpdate": 1796842051816,
   "repoUrl": "https://github.com/pc2/MaxwellTrixi.jl",
   "entries": {
     "HPC validation": [
@@ -314,6 +314,88 @@ window.BENCHMARK_DATA = {
             "value": 0.000003188687698006388,
             "unit": "s",
             "extra": "threads=8, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168442"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "name": "Gerrit Pape",
+            "username": "papeg",
+            "email": "gerrit.pape@uni-paderborn.de"
+          },
+          "committer": {
+            "name": "Gerrit Pape",
+            "username": "papeg",
+            "email": "gerrit.pape@uni-paderborn.de"
+          },
+          "id": "bdb29275667a72a4fb2be21de32dcfaa7c286229",
+          "message": "use serial element products",
+          "timestamp": "2026-12-09T16:46:53Z",
+          "url": "https://github.com/pc2/MaxwellTrixi.jl/commit/bdb29275667a72a4fb2be21de32dcfaa7c286229"
+        },
+        "date": 1796842051759,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": "mie/t1 PID",
+            "value": 3.67868340941089e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "mie/t1 time per DOF per rhs",
+            "value": 3.4847282470892446e-7,
+            "unit": "s",
+            "extra": "threads=1, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "mie/t16 PID",
+            "value": 0.000001437533075950989,
+            "unit": "s",
+            "extra": "threads=16, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "mie/t16 time per DOF per rhs",
+            "value": 0.0000011063050816045918,
+            "unit": "s",
+            "extra": "threads=16, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "mie/t2 PID",
+            "value": 4.1457497511952385e-7,
+            "unit": "s",
+            "extra": "threads=2, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "mie/t2 time per DOF per rhs",
+            "value": 3.7900623959003147e-7,
+            "unit": "s",
+            "extra": "threads=2, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "mie/t4 PID",
+            "value": 4.743654680699576e-7,
+            "unit": "s",
+            "extra": "threads=4, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "mie/t4 time per DOF per rhs",
+            "value": 4.072907247606878e-7,
+            "unit": "s",
+            "extra": "threads=4, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "mie/t8 PID",
+            "value": 6.197561741394301e-7,
+            "unit": "s",
+            "extra": "threads=8, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
+          },
+          {
+            "name": "mie/t8 time per DOF per rhs",
+            "value": 4.864611363396801e-7,
+            "unit": "s",
+            "extra": "threads=8, status=pass, https://git.uni-paderborn.de/pc2-ci/julia/MaxwellTrixi.jl/-/pipelines/168608"
           }
         ]
       }
