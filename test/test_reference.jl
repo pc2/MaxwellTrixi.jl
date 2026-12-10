@@ -10,17 +10,25 @@ using StaticArrays: SVector
 # The resonant cavity in MaxwellTrixi and in the reference solver OpenSEMBA/dgtd, timed in one process after the other on the same node.
 # TRIXI_TEST=reference_cavity selects it, HPC_VARIANT=p<polydeg>l<level> sets the polynomial degree and the refinement level.
 # Both solvers read the same mesh file and use upwind fluxes, the classical Runge-Kutta method with the same fixed step, and one thread.
-# The reference solver inherits the core that the Julia thread is pinned to.
+# HPC_VARIANT=p<polydeg>l<level>t<threads> compares the thread scaling instead, both solvers then use that many threads and run the classical Runge-Kutta method alone.
+# The reference solver runs with one OpenMP thread on each core of the Julia threads.
 # On level 0 they compute on identical elements, on finer levels each refines the mesh itself.
 # OPENSEMBA_DGTD names the executable that hpc/install_opensemba.sh builds, without it only MaxwellTrixi runs.
 # MaxwellTrixi also runs with further time integrators, which compares them at the accuracy of the spatial discretization.
 
 include("hpc_results.jl")
 
-const POLYDEG, LEVEL = let variant = match(r"^p(\d+)l(\d+)$", VARIANT)
-    variant === nothing && error("variant $VARIANT is not of the form p<polydeg>l<level>")
-    parse.(Int, variant.captures)
+const POLYDEG, LEVEL, SCALING = let variant = match(r"^p(\d+)l(\d+)(?:t(\d+))?$", VARIANT)
+    variant === nothing &&
+        error("variant $VARIANT is not of the form p<polydeg>l<level> or p<polydeg>l<level>t<threads>")
+    threads = variant[3]
+    threads === nothing || parse(Int, threads) == Threads.nthreads() ||
+        error("variant $VARIANT asks for $threads threads, Julia runs $(Threads.nthreads())")
+    parse(Int, variant[1]), parse(Int, variant[2]), threads !== nothing
 end
+const THREADS = Threads.nthreads()
+# ThreadPinning pins the first of these threads to the cores where the threaded loops of Trixi run.
+const CORES = first(getcpuids(; threadpool = :all), THREADS)
 # Level 2 takes sixteen times as long per simulated time as level 1, so it runs once and over a quarter of the time.
 const FINAL_TIME = LEVEL < 2 ? 1.0 : 0.25
 const REPETITIONS = LEVEL < 2 ? 3 : 1
@@ -30,6 +38,7 @@ const FIXED_STEP_INTEGRATORS = ("RK4" => (RK4(), 2.785),
                                                            4.656),
                                 "NDBLSRK144" => (NDBLSRK144(williamson_condition = false),
                                                  18.521))
+const INTEGRATORS = SCALING ? (first(FIXED_STEP_INTEGRATORS),) : FIXED_STEP_INTEGRATORS
 # Fraction of the largest stable step that these integrators use.
 const STEP_FRACTION = 2 / 3
 # Tolerance of the error-based step size control of RDPK3SpFSAL49.
@@ -169,16 +178,20 @@ function opensemba_result(directory, wall_time)
                          value("Temporal Evolution Peak Sampled Memory (B)")))
 end
 
-# The fastest of several runs on one rank and one thread.
+# The fastest of several runs on one rank.
 # The solver expects <case>/<case>.json next to <case>/<case>.msh and writes below its working directory.
+# Its element loop uses OpenMP threads on every device, the device omp adds them to the vector operations of the time integrator.
 function run_opensemba(operator, steps, mesh_file)
     directory = joinpath(RESULTS_DIR, "opensemba_$operator")
     input = joinpath(directory, CASE, "$CASE.json")
     mkpath(dirname(input))
     cp(mesh_file, joinpath(directory, CASE, "$CASE.msh"); force = true)
     write(input, opensemba_input(operator, steps))
-    command = addenv(Cmd(`$OPENSEMBA -i $input --device cpu`; dir = directory),
-                     "OMP_NUM_THREADS" => "1")
+    device = THREADS == 1 ? "cpu" : "omp"
+    command = addenv(Cmd(`taskset --cpu-list $(join(CORES, ",")) $OPENSEMBA -i $input --device $device`;
+                         dir = directory),
+                     "OMP_NUM_THREADS" => string(THREADS), "OMP_PLACES" => "cores",
+                     "OMP_PROC_BIND" => "close")
     best = nothing
     for _ in 1:REPETITIONS
         rm(joinpath(directory, "exports"); recursive = true, force = true)
@@ -218,7 +231,7 @@ report_set = @testset ReportingTestSet "reference $CASE $VARIANT" begin
     reference_steps = 0
     reference_states = nothing
     reference_error = NaN
-    @testset "MaxwellTrixi $name" for (name, (algorithm, extent)) in FIXED_STEP_INTEGRATORS
+    @testset "MaxwellTrixi $name" for (name, (algorithm, extent)) in INTEGRATORS
         labels = (; solver = "maxwelltrixi", integrator = name)
         steps = ceil(Int, FINAL_TIME * radius / (STEP_FRACTION * extent))
         best = timed_solve(ode, warmup, algorithm; dt = FINAL_TIME / steps,
@@ -241,7 +254,7 @@ report_set = @testset ReportingTestSet "reference $CASE $VARIANT" begin
         end
     end
 
-    @testset "MaxwellTrixi RDPK3SpFSAL49" begin
+    SCALING || @testset "MaxwellTrixi RDPK3SpFSAL49" begin
         best = timed_solve(ode, warmup, RDPK3SpFSAL49(); abstol = TOLERANCE,
                            reltol = TOLERANCE)
         max_error = probe_error(evaluator(best.sol.u[end], semi), exact)
@@ -255,7 +268,7 @@ report_set = @testset ReportingTestSet "reference $CASE $VARIANT" begin
         println("OPENSEMBA_DGTD is not set, the reference solver is skipped")
     @testset "OpenSEMBA $operator" for operator in (isempty(OPENSEMBA) ? () :
                                                     OPENSEMBA_OPERATORS)
-        labels = (; solver = "opensemba_$operator", integrator = "RK4", threads = 1,
+        labels = (; solver = "opensemba_$operator", integrator = "RK4",
                   solver_commit = opensemba_commit())
         best = run_opensemba(operator, reference_steps, mesh_file)
         max_error = probe_error(best.states, exact)
@@ -269,9 +282,11 @@ report_set = @testset ReportingTestSet "reference $CASE $VARIANT" begin
         record("steps", best.steps; labels...)
         record("rhs_calls", rhs_calls; labels...)
         record("loop_seconds", best.loop_time; labels...)
-        record("pid_seconds", best.loop_time / (best.ndofs * rhs_calls); labels...)
+        record("pid_seconds", best.loop_time * THREADS / (best.ndofs * rhs_calls);
+               labels...)
         if best.rhs_time !== nothing
-            record("time_per_dof_per_rhs_seconds", best.rhs_time / best.ndofs; labels...)
+            record("time_per_dof_per_rhs_seconds", best.rhs_time * THREADS / best.ndofs;
+                   labels...)
         end
         record("setup_seconds", best.setup_time; labels...)
         record("wall_seconds", best.wall_time; labels...)

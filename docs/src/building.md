@@ -80,7 +80,7 @@ They take the cores from the affinity mask of the process, which holds the cores
 The testset in `test/test_reference.jl` compares MaxwellTrixi with the solver [OpenSEMBA/dgtd](https://github.com/OpenSEMBA/dgtd) on the resonant cavity.
 `TRIXI_TEST=reference_cavity` selects it, `HPC_VARIANT=p<polydeg>l<level>` sets the polynomial degree and the refinement level.
 Both solvers read the mesh `3D_PEC.msh` of OpenSEMBA/dgtd and use upwind fluxes, the classical Runge-Kutta method with the same fixed step, and one thread.
-The reference solver runs on the core that the Julia thread is pinned to.
+The reference solver runs with one OpenMP thread on each core of the Julia threads.
 In the pipeline each of these jobs takes a whole node, so that no other job disturbs the timings.
 On level 0 they compute on identical elements, on finer levels each refines the mesh itself into the same number of elements.
 The pipeline runs the degrees 2 and 3 on the levels 0 and 1, and degree 3 on level 2 with 1.6 million degrees of freedom.
@@ -90,6 +90,11 @@ MaxwellTrixi also runs with the time integrators CarpenterKennedy2N54, NDBLSRK14
 Each integrator with a fixed step uses two thirds of its largest stable step, which the test takes from the spectral radius of the right-hand side.
 `metrics.txt` holds one group of values per solver and time integrator, told apart by the labels `solver` and `integrator`.
 `pid_seconds` is the wall time of the time loop per degree of freedom and right-hand side call, `time_per_dof_per_rhs_seconds` counts the right-hand side alone, and `probe_absolute_error` is the largest error against the exact mode at 64 points.
+`HPC_VARIANT=p<polydeg>l<level>t<threads>` compares the thread scaling, both solvers then run the classical Runge-Kutta method alone with that many threads, which must match the threads of Julia.
+OpenSEMBA/dgtd uses OpenMP threads in its element loop, and with more than one thread it runs on the device `omp`, which also threads the vector operations of its time integrator.
+Its jumps across faces stay serial.
+`pid_seconds` and `time_per_dof_per_rhs_seconds` count core seconds, the wall time times the threads.
+The pipeline runs degree 3 on level 2 with 1 to 96 threads, the cores of one socket.
 `hpc/install_opensemba.sh <prefix>` builds the reference solver and `OPENSEMBA_DGTD` names its executable, without it only MaxwellTrixi runs.
 
 ```sh
@@ -98,8 +103,8 @@ OPENSEMBA_DGTD=<prefix>/bin/opensemba_dgtd TRIXI_TEST=reference_cavity HPC_VARIA
 
 `.gitlab-ci.yml` runs `prepare`, which fills the Julia depot, builds the
 MPI wrapper and downloads the meshes, then one Slurm job per case.
-For the family `reference` it also builds the reference solver into `CI_DEPOT_ROOT`.
-`FAMILIES` selects `validation`, `scaling` and `reference`, joined by `+`. `SCHEDULER_BASE` carries the
+For the families `reference` and `reference_scaling` it also builds the reference solver into `CI_DEPOT_ROOT`.
+`FAMILIES` selects `validation`, `scaling`, `reference` and `reference_scaling`, joined by `+`. `SCHEDULER_BASE` carries the
 account, partition and memory, each job adds its walltime and cores. Pipelines run only when started
 from GitHub or from the GitLab UI, never on pushes to the mirror.
 `CI_DEPOT_ROOT` in `.gitlab-ci.yml` names the directory on the parallel file system that holds the Julia depot, the MPI wrapper and the reference solver.
@@ -112,7 +117,7 @@ While waiting it keeps one check run per GitLab job on the commit up to date, pl
 When the pipeline has finished, the run uploads the job artifacts.
 
 A successful case job converts its `metrics.txt` with `ci/benchmark.sh` into the JSON of [github-action-benchmark](https://github.com/benchmark-action/github-action-benchmark), one entry per case, variant and quantity, and writes it to `hpc-benchmarks/<suite>/<case>_<variant>.json`.
-The workflow joins these parts into the suites `HPC validation`, the reference errors and performance indicators of the full cases, `HPC scaling`, the indicators of the timing variants, and `HPC reference`, the indicators and errors of both solvers on the cavity.
+The workflow joins these parts into the suites `HPC validation`, the reference errors and performance indicators of the full cases, `HPC scaling`, the indicators of the timing variants, `HPC reference`, the indicators and errors of both solvers on the cavity, and `HPC reference scaling`, the same on 1 to 96 threads.
 A run on `main` appends them to `bench/data.js` on the branch `hpc-results` and then rebuilds the documentation, which copies that directory into the site.
 The page [Validation and performance](@ref) draws its charts from `bench/data.js`, `docs/src/assets/hpc.js` reads it in the browser, and the action's own dashboard stays available under `bench/`.
 Every quantity is compared with its latest value on `main`, `.github/hpc-benchmark.yml` sets the thresholds.

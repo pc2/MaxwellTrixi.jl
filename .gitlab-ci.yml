@@ -1,7 +1,7 @@
 # Long simulations on the Otus Slurm runner.
 # Pipelines start from GitHub through pc2/hpc-cb-workflow (.github/workflows/hpc.yml) or from the GitLab UI, never on pushes to the mirror.
 # A trigger runs only for the commit that the GitHub workflow pushed, so a later push to the same branch cannot run in its place.
-# FAMILIES selects the job families validation, scaling and reference, joined by +.
+# FAMILIES selects the job families validation, scaling, reference and reference_scaling, joined by +.
 
 workflow:
   rules:
@@ -98,7 +98,7 @@ prepare:
 validation:
   extends: .case
   rules:
-    - if: $FAMILIES =~ /validation/
+    - if: $FAMILIES =~ /(^|\+)validation(\+|$)/
   variables:
     BENCHMARK_SUITE: HPC validation
     SCHEDULER_PARAMETERS: "$SCHEDULER_BASE -t 04:00:00 -N 1 -c 32"
@@ -110,7 +110,7 @@ validation:
 scaling:
   extends: .case
   rules:
-    - if: $FAMILIES =~ /scaling/
+    - if: $FAMILIES =~ /(^|\+)scaling(\+|$)/
   variables:
     CASE: mie
     VARIANT: "t$THREADS"
@@ -126,7 +126,7 @@ scaling:
 reference:
   extends: .case
   rules:
-    - if: $FAMILIES =~ /reference/
+    - if: $FAMILIES =~ /(^|\+)reference(\+|$)/
   variables:
     CASE: cavity
     TEST_PREFIX: reference
@@ -136,3 +136,18 @@ reference:
   parallel:
     matrix:
       - VARIANT: [p2l0, p3l0, p2l1, p3l1, p3l2]
+
+# The thread scaling of both solvers on the cavity with degree 3 on level 2, within one socket.
+reference_scaling:
+  extends: .case
+  rules:
+    - if: $FAMILIES =~ /(^|\+)reference_scaling(\+|$)/
+  variables:
+    CASE: cavity
+    TEST_PREFIX: reference
+    VARIANT: "p3l2t$THREADS"
+    BENCHMARK_SUITE: HPC reference scaling
+    SCHEDULER_PARAMETERS: "$SCHEDULER_BASE -t 02:00:00 -N 1 --exclusive"
+  parallel:
+    matrix:
+      - THREADS: ["1", "2", "4", "8", "16", "32", "64", "96"]
