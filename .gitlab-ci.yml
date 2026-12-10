@@ -15,7 +15,9 @@ stages: [prepare, run]
 variables:
   SCHEDULER_BASE: "-A pc2-mitarbeiter -p normal --mem-per-cpu=3800M"
   JULIA_PKG_PRECOMPILE_AUTO: "0"
-  OPENBLAS_NUM_THREADS: "1"
+  # BLAS stays serial, the tests pin their threads and the threads that BLAS starts would all share the core of the caller.
+  # The OpenBLAS of the Julia module is built with OpenMP and takes its thread count from this variable alone.
+  OMP_NUM_THREADS: "1"
   FAMILIES: "validation"
   GIT_DEPTH: "1"
 
