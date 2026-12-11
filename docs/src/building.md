@@ -95,8 +95,10 @@ Each integrator with a fixed step uses two thirds of its largest stable step, wh
 OpenSEMBA/dgtd uses OpenMP threads in its element loop, and with more than one thread it runs on the device `omp`, which also threads the vector operations of its time integrator.
 Its jumps across faces stay serial.
 `hpc/install_opensemba.sh` builds it without the timer information of its release preset, which adds serial sums over the jumps and the result to every operator application.
+`HPC_VARIANT=p<polydeg>l<level>t<threads>mpi` runs OpenSEMBA/dgtd on one MPI rank per core of the Julia threads instead, each rank on its own part of the mesh.
+The `mpirun` of the OpenMPI that it is linked against starts the ranks, and the statistics add up the elements, degrees of freedom and memory of all ranks.
 `pid_seconds` and `time_per_dof_per_rhs_seconds` count core seconds, the wall time times the threads.
-The family `reference_threads` runs degree 3 on level 2 with 1 to 96 threads, the cores of one socket.
+The family `reference_threads` runs degree 3 on level 2 with 1 to 96 threads, the cores of one socket, and the family `reference_mpi` runs it on 96 MPI ranks.
 `hpc/install_opensemba.sh <prefix>` builds the reference solver and `OPENSEMBA_DGTD` names its executable, without it only MaxwellTrixi runs.
 
 ```sh
@@ -105,8 +107,8 @@ OPENSEMBA_DGTD=<prefix>/bin/opensemba_dgtd TRIXI_TEST=reference_cavity HPC_VARIA
 
 `.gitlab-ci.yml` runs `prepare`, which fills the Julia depot, builds the
 MPI wrapper and downloads the meshes, then one Slurm job per case.
-For the families `reference` and `reference_threads` it also builds the reference solver into `CI_DEPOT_ROOT`.
-`FAMILIES` selects `validation`, `scaling`, `reference` and `reference_threads`, joined by `+`. `SCHEDULER_BASE` carries the
+For the families `reference`, `reference_threads` and `reference_mpi` it also builds the reference solver into `CI_DEPOT_ROOT`.
+`FAMILIES` selects `validation`, `scaling`, `reference`, `reference_threads` and `reference_mpi`, joined by `+`. `SCHEDULER_BASE` carries the
 account, partition and memory, each job adds its walltime and cores. Pipelines run only when started
 from GitHub or from the GitLab UI, never on pushes to the mirror.
 `CI_DEPOT_ROOT` in `.gitlab-ci.yml` names the directory on the parallel file system that holds the Julia depot, the MPI wrapper and the reference solver.
@@ -119,7 +121,7 @@ While waiting it keeps one check run per GitLab job on the commit up to date, pl
 When the pipeline has finished, the run uploads the job artifacts.
 
 A successful case job converts its `metrics.txt` with `ci/benchmark.sh` into the JSON of [github-action-benchmark](https://github.com/benchmark-action/github-action-benchmark), one entry per case, variant and quantity, and writes it to `hpc-benchmarks/<suite>/<case>_<variant>.json`.
-The workflow joins these parts into the suites `HPC validation`, the reference errors and performance indicators of the full cases, `HPC scaling`, the indicators of the timing variants, `HPC reference`, the indicators and errors of both solvers on the cavity, and `HPC reference threads`, the same on 1 to 96 threads.
+The workflow joins these parts into the suites `HPC validation`, the reference errors and performance indicators of the full cases, `HPC scaling`, the indicators of the timing variants, `HPC reference`, the indicators and errors of both solvers on the cavity, `HPC reference threads`, the same on 1 to 96 threads, and `HPC reference mpi`, the same with OpenSEMBA/dgtd on MPI ranks.
 A run on `main` appends them to `bench/data.js` on the branch `hpc-results` and then rebuilds the documentation, which copies that directory into the site.
 The page [Validation and performance](@ref) draws its charts from `bench/data.js`, `docs/src/assets/hpc.js` reads it in the browser, and the action's own dashboard stays available under `bench/`.
 Every quantity is compared with its latest value on `main`, `.github/hpc-benchmark.yml` sets the thresholds.

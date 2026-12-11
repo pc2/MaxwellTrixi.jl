@@ -1,7 +1,7 @@
 # Long simulations on the Otus Slurm runner.
 # Pipelines start from GitHub through pc2/hpc-cb-workflow (.github/workflows/hpc.yml) or from the GitLab UI, never on pushes to the mirror.
 # A trigger runs only for the commit that the GitHub workflow pushed, so a later push to the same branch cannot run in its place.
-# FAMILIES selects the job families validation, scaling, reference and reference_threads, joined by +.
+# FAMILIES selects the job families validation, scaling, reference, reference_threads and reference_mpi, joined by +.
 
 workflow:
   rules:
@@ -151,3 +151,18 @@ reference_threads:
   parallel:
     matrix:
       - THREADS: ["1", "2", "4", "8", "16", "32", "64", "96"]
+
+# The same case with OpenSEMBA/dgtd on one MPI rank per core instead of threads, MaxwellTrixi on as many threads.
+reference_mpi:
+  extends: .case
+  rules:
+    - if: $FAMILIES =~ /(^|\+)reference_mpi(\+|$)/
+  variables:
+    CASE: cavity
+    TEST_PREFIX: reference
+    VARIANT: "p3l2t${THREADS}mpi"
+    BENCHMARK_SUITE: HPC reference mpi
+    SCHEDULER_PARAMETERS: "$SCHEDULER_BASE -t 02:00:00 -N 1 --exclusive"
+  parallel:
+    matrix:
+      - THREADS: ["96"]

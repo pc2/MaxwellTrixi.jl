@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       families:
-        description: Job families to run, validation, scaling, reference and reference_threads joined by +.
+        description: Job families to run, validation, scaling, reference, reference_threads and reference_mpi joined by +.
         type: string
         default: validation
       pull_request:
@@ -54,7 +54,7 @@ jobs:
       gitlab_hostname: ${{ vars.GITLAB_HOSTNAME || 'git.uni-paderborn.de' }}
       gitlab_project_id: ${{ vars.GITLAB_PROJECT_ID }}
       pipeline_variables: FAMILIES=${{ inputs.families || 'validation' }}
-      variable_patterns: FAMILIES=(validation|scaling|reference|reference_threads)(\+(validation|scaling|reference|reference_threads))*
+      variable_patterns: FAMILIES=(validation|scaling|reference|reference_threads|reference_mpi)(\+(validation|scaling|reference|reference_threads|reference_mpi))*
       benchmark_file: .github/hpc-benchmark.yml
     secrets:
       GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}

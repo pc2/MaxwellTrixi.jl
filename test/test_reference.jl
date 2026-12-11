@@ -12,19 +12,22 @@ using StaticArrays: SVector
 # Both solvers read the same mesh file and use upwind fluxes, the classical Runge-Kutta method with the same fixed step, and one thread.
 # HPC_VARIANT=p<polydeg>l<level>t<threads> compares the thread scaling instead, both solvers then use that many threads and run the classical Runge-Kutta method alone.
 # The reference solver runs with one OpenMP thread on each core of the Julia threads.
+# HPC_VARIANT=p<polydeg>l<level>t<threads>mpi runs the reference solver on one MPI rank per core of the Julia threads instead.
 # On level 0 they compute on identical elements, on finer levels each refines the mesh itself.
 # OPENSEMBA_DGTD names the executable that hpc/install_opensemba.sh builds, without it only MaxwellTrixi runs.
 # MaxwellTrixi also runs with further time integrators, which compares them at the accuracy of the spatial discretization.
 
 include("hpc_results.jl")
 
-const POLYDEG, LEVEL, SCALING = let variant = match(r"^p(\d+)l(\d+)(?:t(\d+))?$", VARIANT)
+const POLYDEG, LEVEL, SCALING, OPENSEMBA_MPI = let variant = match(r"^p(\d+)l(\d+)(?:t(\d+)(mpi)?)?$",
+                                                                   VARIANT)
     variant === nothing &&
-        error("variant $VARIANT is not of the form p<polydeg>l<level> or p<polydeg>l<level>t<threads>")
+        error("variant $VARIANT is not of the form p<polydeg>l<level>, p<polydeg>l<level>t<threads> or p<polydeg>l<level>t<threads>mpi")
     threads = variant[3]
     threads === nothing || parse(Int, threads) == Threads.nthreads() ||
         error("variant $VARIANT asks for $threads threads, Julia runs $(Threads.nthreads())")
-    parse(Int, variant[1]), parse(Int, variant[2]), threads !== nothing
+    parse(Int, variant[1]), parse(Int, variant[2]), threads !== nothing,
+    variant[4] !== nothing
 end
 const THREADS = Threads.nthreads()
 # ThreadPinning pins the first of these threads to the cores where the threaded loops of Trixi run.
@@ -149,11 +152,16 @@ function opensemba_input(operator, steps)
 end
 
 # Statistics and final probe states of a finished run in `directory`.
+# Each rank writes the statistics of its own part of the mesh, its memory counts its own process.
 function opensemba_result(directory, wall_time)
     output = joinpath(only(readdir(joinpath(directory, "exports", "SimulationData");
                                    join = true)), CASE)
-    statistics = read(joinpath(output, "SimulationStats", "statistics_rank0.dat"), String)
-    value(key) = parse(Float64, match(Regex("\\Q$key\\E: *(\\S+)"), statistics)[1])
+    statistics = [read(path, String)
+                  for path in readdir(joinpath(output, "SimulationStats"); join = true)
+                  if occursin(r"statistics_rank\d+\.dat$", path)]
+    value(text, key) = parse(Float64, match(Regex("\\Q$key\\E: *(\\S+)"), text)[1])
+    slowest(key) = maximum(text -> value(text, key), statistics)
+    total(key) = sum(text -> value(text, key), statistics)
     states = map(eachindex(PROBE_POINTS)) do index
         lines = readlines(joinpath(output, "PointProbes", "PointProbe$(index - 1).dat"))
         position = parse.(Float64, split(lines[3]))
@@ -162,16 +170,18 @@ function opensemba_result(directory, wall_time)
         return SVector{6}(parse.(Float64, split(lines[end]))[2:7])
     end
     return (; wall_time, states,
-            steps = round(Int, value("Final Time") / value("Time Step")),
-            setup_time = value("Initialization Time"),
-            loop_time = value("Simulation Run Time"),
-            elements = round(Int, value("Number of Mesh Elements")),
-            ndofs = round(Int, value("Number of Local Degrees of Freedom")),
-            memory = max(value("Assembly Peak Memory Consumption (B)"),
-                         value("Temporal Evolution Peak Sampled Memory (B)")))
+            steps = round(Int, slowest("Final Time") / slowest("Time Step")),
+            setup_time = slowest("Initialization Time"),
+            loop_time = slowest("Simulation Run Time"),
+            elements = round(Int, total("Number of Mesh Elements")),
+            ndofs = round(Int, total("Number of Local Degrees of Freedom")),
+            memory = sum(text -> max(value(text, "Assembly Peak Memory Consumption (B)"),
+                                     value(text,
+                                           "Temporal Evolution Peak Sampled Memory (B)")),
+                         statistics))
 end
 
-# The fastest of several runs on one rank.
+# The fastest of several runs.
 # The solver expects <case>/<case>.json next to <case>/<case>.msh and writes below its working directory.
 # Its element loop uses OpenMP threads on every device, the device omp adds them to the vector operations of the time integrator.
 function run_opensemba(operator, steps, mesh_file)
@@ -180,11 +190,19 @@ function run_opensemba(operator, steps, mesh_file)
     mkpath(dirname(input))
     cp(mesh_file, joinpath(directory, CASE, "$CASE.msh"); force = true)
     write(input, opensemba_input(operator, steps))
-    device = THREADS == 1 ? "cpu" : "omp"
-    command = addenv(Cmd(`taskset --cpu-list $(join(CORES, ",")) $OPENSEMBA -i $input --device $device`;
-                         dir = directory),
-                     "OMP_NUM_THREADS" => string(THREADS), "OMP_PLACES" => "cores",
-                     "OMP_PROC_BIND" => "close")
+    command = if OPENSEMBA_MPI
+        # mpirun ignores the affinity of its caller, the list places one rank on each core.
+        # Inside a Slurm job without a task count mpirun finds a single slot, without Slurm's allocation it counts the cores of the node.
+        addenv(Cmd(`$(opensemba_mpirun()) -np $THREADS --map-by pe-list=$(join(CORES, ",")):ordered --bind-to core --report-bindings $OPENSEMBA -i $input --device cpu`;
+                   dir = directory),
+               "OMP_NUM_THREADS" => "1", "PRTE_MCA_ras" => "^slurm")
+    else
+        device = THREADS == 1 ? "cpu" : "omp"
+        addenv(Cmd(`taskset --cpu-list $(join(CORES, ",")) $OPENSEMBA -i $input --device $device`;
+                   dir = directory),
+               "OMP_NUM_THREADS" => string(THREADS), "OMP_PLACES" => "cores",
+               "OMP_PROC_BIND" => "close")
+    end
     best = nothing
     for _ in 1:REPETITIONS
         rm(joinpath(directory, "exports"); recursive = true, force = true)
@@ -199,11 +217,15 @@ function run_opensemba(operator, steps, mesh_file)
     return best
 end
 
-# hpc/install_opensemba.sh writes the commit of the solver next to its bin directory.
+# hpc/install_opensemba.sh writes the commit of the solver next to its bin directory, and the OpenMPI installation it links against last.
+const OPENSEMBA_MARKER = joinpath(dirname(dirname(OPENSEMBA)), "VERSION")
+
 function opensemba_commit()
-    marker = joinpath(dirname(dirname(OPENSEMBA)), "VERSION")
-    return isfile(marker) ? String(first(split(read(marker, String)))) : "unknown"
+    return isfile(OPENSEMBA_MARKER) ?
+           String(first(split(read(OPENSEMBA_MARKER, String)))) : "unknown"
 end
+
+opensemba_mpirun() = joinpath(last(split(read(OPENSEMBA_MARKER, String))), "bin", "mpirun")
 
 elixir = joinpath(EXAMPLES_DIR, "dgmulti_3d", "elixir_maxwell_3d_cavity_gmsh.jl")
 println("reference case $CASE, variant $VARIANT, $(Threads.nthreads()) threads: $elixir")
@@ -262,7 +284,9 @@ report_set = @testset ReportingTestSet "reference $CASE $VARIANT" begin
     @testset "OpenSEMBA $operator" for operator in (isempty(OPENSEMBA) ? () :
                                                     OPENSEMBA_OPERATORS)
         labels = (; solver = "opensemba_$operator", integrator = "RK4",
-                  solver_commit = opensemba_commit())
+                  solver_commit = opensemba_commit(),
+                  threads = OPENSEMBA_MPI ? 1 : THREADS,
+                  ranks = OPENSEMBA_MPI ? THREADS : 1)
         best = run_opensemba(operator, reference_steps, mesh_file)
         max_error = probe_error(best.states, exact)
         rhs_calls = 4 * best.steps

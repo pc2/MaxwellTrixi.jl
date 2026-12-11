@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds OpenSEMBA/dgtd, the reference solver of test/test_reference.jl, into <prefix>/bin.
-# The solver cannot be built without MPI, so it is linked against the loaded OpenMPI module and run on one rank.
+# The solver cannot be built without MPI, so it is linked against the loaded OpenMPI module, whose mpirun starts its ranks.
 # HYPRE and nlohmann/json are built along, since Otus has no modules for them.
 # Skipped when <prefix> already holds a build of these versions.
 #
@@ -19,7 +19,7 @@ flags=${OPENSEMBA_FLAGS:--march=znver5}
 openmpi=${EBROOTOPENMPI:?load an OpenMPI module first}
 toolchain=${EBVERSIONGCCCORE:?load a GCC toolchain first}
 marker="$prefix/VERSION"
-# test/test_reference.jl reads the commit from the first word
+# test/test_reference.jl reads the commit from the first word and the OpenMPI installation from the last
 wanted="$commit hypre-$hypre json-$json $flags timers-off $openmpi"
 
 if [ -f "$marker" ] && [ "$(cat "$marker")" = "$wanted" ] && [ -x "$prefix/bin/opensemba_dgtd" ]; then
