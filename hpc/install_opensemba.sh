@@ -20,7 +20,7 @@ openmpi=${EBROOTOPENMPI:?load an OpenMPI module first}
 toolchain=${EBVERSIONGCCCORE:?load a GCC toolchain first}
 marker="$prefix/VERSION"
 # test/test_reference.jl reads the commit from the first word
-wanted="$commit hypre-$hypre json-$json $flags $openmpi"
+wanted="$commit hypre-$hypre json-$json $flags timers-off $openmpi"
 
 if [ -f "$marker" ] && [ "$(cat "$marker")" = "$wanted" ] && [ -x "$prefix/bin/opensemba_dgtd" ]; then
     echo "OpenSEMBA/dgtd $commit for $openmpi is in $prefix"
@@ -71,8 +71,9 @@ mkdir -p "$build/tmp"
     sed -i '/^add_subdirectory(test\/)$/d' dgtd/CMakeLists.txt
     # GSL, METIS and the compiler runtime are shared libraries of modules that the jobs do not load
     rpath="-Wl,-rpath,$EBROOTGSL/lib -Wl,-rpath,$EBROOTMETIS/lib -Wl,-rpath,$EBROOTGCCCORE/lib64"
+    # The timer information, which the release preset of OpenSEMBA/dgtd enables, adds serial sums over the face jumps and the result to every operator application.
     cmake -S dgtd -B dgtd-build -DCMAKE_BUILD_TYPE=Release \
-        -DSEMBA_DGTD_ENABLE_MPI=ON -DSEMBA_DGTD_ENABLE_OPENMP=ON \
+        -DSEMBA_DGTD_ENABLE_MPI=ON -DSEMBA_DGTD_ENABLE_OPENMP=ON -DSEMBA_DGTD_ENABLE_TIMER_INFORMATION=OFF \
         -DMFEM_USE_MPI=ON -DMFEM_USE_OPENMP=ON -DMFEM_USE_METIS=ON -DMFEM_USE_METIS_5=ON \
         -DMETIS_DIR="$EBROOTMETIS" -DHYPRE_DIR="$dependencies" -DCMAKE_PREFIX_PATH="$dependencies" \
         -DMFEM_ENABLE_TESTING=OFF -DMFEM_ENABLE_EXAMPLES=OFF -DMFEM_ENABLE_MINIAPPS=OFF \

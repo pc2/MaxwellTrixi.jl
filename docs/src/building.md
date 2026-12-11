@@ -81,6 +81,7 @@ The testset in `test/test_reference.jl` compares MaxwellTrixi with the solver [O
 `TRIXI_TEST=reference_cavity` selects it, `HPC_VARIANT=p<polydeg>l<level>` sets the polynomial degree and the refinement level.
 Both solvers read the mesh `3D_PEC.msh` of OpenSEMBA/dgtd and use upwind fluxes, the classical Runge-Kutta method with the same fixed step, and one thread.
 The reference solver runs with one OpenMP thread on each core of the Julia threads.
+The vector operations of the time integrators of MaxwellTrixi stay serial, since RecursiveArrayTools.jl broadcasts the solution arrays of `DGMulti` without threads.
 In the pipeline each of these jobs takes a whole node, so that no other job disturbs the timings.
 On level 0 they compute on identical elements, on finer levels each refines the mesh itself into the same number of elements.
 The pipeline runs the degrees 2 and 3 on the levels 0 and 1, and degree 3 on level 2 with 1.6 million degrees of freedom.
@@ -89,10 +90,11 @@ OpenSEMBA/dgtd runs with its element-local operator `hesthaven`, and on level 0 
 MaxwellTrixi also runs with the time integrators CarpenterKennedy2N54, NDBLSRK144 and the error-based RDPK3SpFSAL49, which shows their cost at the same spatial accuracy.
 Each integrator with a fixed step uses two thirds of its largest stable step, which the test takes from the spectral radius of the right-hand side.
 `metrics.txt` holds one group of values per solver and time integrator, told apart by the labels `solver` and `integrator`.
-`pid_seconds` is the wall time of the time loop per degree of freedom and right-hand side call, `time_per_dof_per_rhs_seconds` counts the right-hand side alone, and `probe_absolute_error` is the largest error against the exact mode at 64 points.
+`pid_seconds` is the wall time of the time loop per degree of freedom and right-hand side call, `time_per_dof_per_rhs_seconds` counts the right-hand side of MaxwellTrixi alone, and `probe_absolute_error` is the largest error against the exact mode at 64 points.
 `HPC_VARIANT=p<polydeg>l<level>t<threads>` compares the thread scaling, both solvers then run the classical Runge-Kutta method alone with that many threads, which must match the threads of Julia.
 OpenSEMBA/dgtd uses OpenMP threads in its element loop, and with more than one thread it runs on the device `omp`, which also threads the vector operations of its time integrator.
 Its jumps across faces stay serial.
+`hpc/install_opensemba.sh` builds it without the timer information of its release preset, which adds serial sums over the jumps and the result to every operator application.
 `pid_seconds` and `time_per_dof_per_rhs_seconds` count core seconds, the wall time times the threads.
 The pipeline runs degree 3 on level 2 with 1 to 96 threads, the cores of one socket.
 `hpc/install_opensemba.sh <prefix>` builds the reference solver and `OPENSEMBA_DGTD` names its executable, without it only MaxwellTrixi runs.

@@ -148,19 +148,12 @@ function opensemba_input(operator, steps)
     """
 end
 
-# Statistics, log and final probe states of a finished run in `directory`.
+# Statistics and final probe states of a finished run in `directory`.
 function opensemba_result(directory, wall_time)
     output = joinpath(only(readdir(joinpath(directory, "exports", "SimulationData");
                                    join = true)), CASE)
     statistics = read(joinpath(output, "SimulationStats", "statistics_rank0.dat"), String)
     value(key) = parse(Float64, match(Regex("\\Q$key\\E: *(\\S+)"), statistics)[1])
-    log = read(joinpath(directory, "run.log"), String)
-    # the solver prints averages of its operator application in milliseconds while it runs
-    averages = [(parse(Int, sample[1]), parse(Float64, sample[2]))
-                for sample in eachmatch(r"avg of (\d+) calls, ms/call\)\n.*\n.*\n\s*0\s*\|\s*([0-9.]+)",
-                                        log)]
-    rhs_time = isempty(averages) ? nothing :
-               sum(prod, averages) / sum(first, averages) / 1e3
     states = map(eachindex(PROBE_POINTS)) do index
         lines = readlines(joinpath(output, "PointProbes", "PointProbe$(index - 1).dat"))
         position = parse.(Float64, split(lines[3]))
@@ -168,8 +161,8 @@ function opensemba_result(directory, wall_time)
             error("probe $(index - 1) is at $position instead of $(PROBE_POINTS[index])")
         return SVector{6}(parse.(Float64, split(lines[end]))[2:7])
     end
-    return (; wall_time, rhs_time, states,
-            steps = parse(Int, match(r"Steps Left\s*:\s*(\d+)", log)[1]),
+    return (; wall_time, states,
+            steps = round(Int, value("Final Time") / value("Time Step")),
             setup_time = value("Initialization Time"),
             loop_time = value("Simulation Run Time"),
             elements = round(Int, value("Number of Mesh Elements")),
@@ -284,10 +277,6 @@ report_set = @testset ReportingTestSet "reference $CASE $VARIANT" begin
         record("loop_seconds", best.loop_time; labels...)
         record("pid_seconds", best.loop_time * THREADS / (best.ndofs * rhs_calls);
                labels...)
-        if best.rhs_time !== nothing
-            record("time_per_dof_per_rhs_seconds", best.rhs_time * THREADS / best.ndofs;
-                   labels...)
-        end
         record("setup_seconds", best.setup_time; labels...)
         record("wall_seconds", best.wall_time; labels...)
         record("peak_memory_bytes", best.memory; labels...)
