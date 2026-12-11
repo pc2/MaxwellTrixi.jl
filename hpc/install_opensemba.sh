@@ -20,7 +20,7 @@ openmpi=${EBROOTOPENMPI:?load an OpenMPI module first}
 toolchain=${EBVERSIONGCCCORE:?load a GCC toolchain first}
 marker="$prefix/VERSION"
 # test/test_reference.jl reads the commit from the first word and the OpenMPI installation from the last
-wanted="$commit hypre-$hypre json-$json $flags timers-off $openmpi"
+wanted="$commit hypre-$hypre json-$json $flags timers-off bdr-map $openmpi"
 
 if [ -f "$marker" ] && [ "$(cat "$marker")" = "$wanted" ] && [ -x "$prefix/bin/opensemba_dgtd" ]; then
     echo "OpenSEMBA/dgtd $commit for $openmpi is in $prefix"
@@ -69,6 +69,10 @@ mkdir -p "$build/tmp"
         submodule update --quiet --init --depth 1 external/mfem-geg
     # the unit tests need GoogleTest and cannot be switched off
     sed -i '/^add_subdirectory(test\/)$/d' dgtd/CMakeLists.txt
+    # A rank whose part of the mesh has no boundary faces gets no entry for them in this map, and the solver aborts with map::at.
+    connectivity=dgtd/src/evolution/HesthavenEvolutionMethods.cpp
+    sed -i 's/^\(\s*\)std::map<bool, std::vector<BdrElementId>> res;$/&\n\1res[false];/' "$connectivity"
+    grep -q '^\s*res\[false\];$' "$connectivity"
     # GSL, METIS and the compiler runtime are shared libraries of modules that the jobs do not load
     rpath="-Wl,-rpath,$EBROOTGSL/lib -Wl,-rpath,$EBROOTMETIS/lib -Wl,-rpath,$EBROOTGCCCORE/lib64"
     # The timer information, which the release preset of OpenSEMBA/dgtd enables, adds serial sums over the face jumps and the result to every operator application.

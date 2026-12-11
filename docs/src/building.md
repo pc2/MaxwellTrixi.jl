@@ -95,6 +95,7 @@ Each integrator with a fixed step uses two thirds of its largest stable step, wh
 OpenSEMBA/dgtd uses OpenMP threads in its element loop, and with more than one thread it runs on the device `omp`, which also threads the vector operations of its time integrator.
 Its jumps across faces stay serial.
 `hpc/install_opensemba.sh` builds it without the timer information of its release preset, which adds serial sums over the jumps and the result to every operator application.
+It also patches the map of boundary faces, without which a rank whose part of the mesh has no boundary faces aborts.
 `HPC_VARIANT=p<polydeg>l<level>t<threads>mpi` runs OpenSEMBA/dgtd on one MPI rank per core of the Julia threads instead, each rank on its own part of the mesh.
 The `mpirun` of the OpenMPI that it is linked against starts the ranks, and the statistics add up the elements, degrees of freedom and memory of all ranks.
 `pid_seconds` and `time_per_dof_per_rhs_seconds` count core seconds, the wall time times the threads.
