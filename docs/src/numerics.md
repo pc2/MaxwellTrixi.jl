@@ -89,6 +89,7 @@ Trixi runs its loops over the elements on Julia threads, `julia --threads=<n>` s
 On tetrahedra Trixi applies the dense operators of one element with a threaded matrix-vector product inside these loops, which costs far more than the product itself.
 MaxwellTrixi replaces these products with serial ones in `src/solvers/dgmulti_element_products.jl`, until Trixi does so itself.
 This holds for every `DGMulti` solver of a session that has loaded MaxwellTrixi, and it does not change the results.
+Trixi also computes the boundary flux of `DGMulti` in a serial loop over the boundary faces, which `src/solvers/dgmulti_boundary_flux.jl` threads for the Maxwell equations.
 For timings pin the threads to cores, for example with [ThreadPinning.jl](https://github.com/carstenbauer/ThreadPinning.jl) as the cluster tests do.
 
 ## Time stepping and adaptive meshes
