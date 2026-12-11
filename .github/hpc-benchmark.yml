@@ -1,5 +1,5 @@
 # Benchmark publication of .github/workflows/hpc.yml, read from the commit of the caller workflow, so a pull request cannot change its own thresholds.
-# The case jobs of .gitlab-ci.yml write the parts of the suites "HPC validation", "HPC scaling", "HPC reference" and "HPC reference scaling".
+# The case jobs of .gitlab-ci.yml write the parts of the suites "HPC validation", "HPC scaling", "HPC reference" and "HPC reference threads".
 # Each quantity fails beyond fail_threshold of its latest value on main and warns beyond alert_threshold.
 mode: history
 branch: hpc-results
