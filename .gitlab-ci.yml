@@ -165,4 +165,4 @@ reference_mpi:
     SCHEDULER_PARAMETERS: "$SCHEDULER_BASE -t 02:00:00 -N 1 --exclusive"
   parallel:
     matrix:
-      - THREADS: ["96"]
+      - THREADS: ["1", "2", "4", "8", "16", "32", "64", "96"]

@@ -98,7 +98,7 @@ Its jumps across faces stay serial.
 `HPC_VARIANT=p<polydeg>l<level>t<threads>mpi` runs OpenSEMBA/dgtd on one MPI rank per core of the Julia threads instead, each rank on its own part of the mesh.
 The `mpirun` of the OpenMPI that it is linked against starts the ranks, and the statistics add up the elements, degrees of freedom and memory of all ranks.
 `pid_seconds` and `time_per_dof_per_rhs_seconds` count core seconds, the wall time times the threads.
-The family `reference_threads` runs degree 3 on level 2 with 1 to 96 threads, the cores of one socket, and the family `reference_mpi` runs it on 96 MPI ranks.
+The family `reference_threads` runs degree 3 on level 2 with 1 to 96 threads, the cores of one socket, and the family `reference_mpi` runs it on as many MPI ranks.
 `hpc/install_opensemba.sh <prefix>` builds the reference solver and `OPENSEMBA_DGTD` names its executable, without it only MaxwellTrixi runs.
 
 ```sh
