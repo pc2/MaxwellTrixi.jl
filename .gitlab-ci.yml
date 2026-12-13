@@ -101,7 +101,7 @@ validation:
     - if: $FAMILIES =~ /(^|\+)validation(\+|$)/
   variables:
     BENCHMARK_SUITE: HPC validation
-    SCHEDULER_PARAMETERS: "$SCHEDULER_BASE -t 04:00:00 -N 1 -c 32"
+    SCHEDULER_PARAMETERS: "$SCHEDULER_BASE -t 01:00:00 -N 1 -c 32"
   parallel:
     matrix:
       - CASE: [mie, mie_drude, dielectric_sphere, pec_sphere, slab, slab_dispersive]
