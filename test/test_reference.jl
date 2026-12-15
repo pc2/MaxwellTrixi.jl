@@ -16,6 +16,8 @@ using StaticArrays: SVector
 # On level 0 they compute on identical elements, on finer levels each refines the mesh itself.
 # OPENSEMBA_DGTD names the executable that hpc/install_opensemba.sh builds, without it only MaxwellTrixi runs.
 # MaxwellTrixi also runs with further time integrators, which compares them at the accuracy of the spatial discretization.
+# MaxwellTrixi then repeats all its runs with DGSEM on hexahedra, a Cartesian grid of 8 times 2^level elements per dimension with about as many DOFs as the tetrahedra.
+# OpenSEMBA/dgtd has no stable fast operator for hexahedra, so the DGSEM runs compare with it by error and time, each with a step from its own spectral radius.
 
 include("hpc_results.jl")
 
@@ -35,11 +37,15 @@ const CORES = first(getcpuids(; threadpool = :all), THREADS)
 # Level 2 takes sixteen times as long per simulated time as level 1, so it runs once and over a quarter of the time.
 const FINAL_TIME = LEVEL < 2 ? 1.0 : 0.25
 const REPETITIONS = LEVEL < 2 ? 3 : 1
-# Integrators with a fixed step, and how far their stability regions reach along the negative real axis.
-const FIXED_STEP_INTEGRATORS = ("RK4" => (RK4(), 2.785),
-                                "CarpenterKennedy2N54" => (CarpenterKennedy2N54(williamson_condition = false),
+# Integrators with a fixed step, built for a threading of their vector operations, and how far their stability regions reach along the negative real axis.
+const FIXED_STEP_INTEGRATORS = ("RK4" => (thread -> RK4(; thread), 2.785),
+                                "CarpenterKennedy2N54" => (thread -> CarpenterKennedy2N54(;
+                                                                                          williamson_condition = false,
+                                                                                          thread),
                                                            4.656),
-                                "NDBLSRK144" => (NDBLSRK144(williamson_condition = false),
+                                "NDBLSRK144" => (thread -> NDBLSRK144(;
+                                                                      williamson_condition = false,
+                                                                      thread),
                                                  18.521))
 const INTEGRATORS = SCALING ? (first(FIXED_STEP_INTEGRATORS),) : FIXED_STEP_INTEGRATORS
 # Fraction of the largest stable step that these integrators use.
@@ -80,11 +86,11 @@ function spectral_radius(ode; iterations = 100)
 end
 
 # The fastest of several solves, with the wall time of the time loop and the calls and seconds of the right-hand side.
-function timed_solve(ode, warmup, algorithm; options...)
+function timed_solve(ode, warmup, algorithm; repetitions, options...)
     # the first solve compiles
     solve(warmup, algorithm; save_everystep = false, options...)
     best = nothing
-    for _ in 1:REPETITIONS
+    for _ in 1:repetitions
         Trixi.reset_timer!(Trixi.timer())
         start = time_ns()
         sol = solve(ode, algorithm; save_everystep = false, maxiters = MAXITERS, options...)
@@ -227,30 +233,41 @@ end
 
 opensemba_mpirun() = joinpath(last(split(read(OPENSEMBA_MARKER, String))), "bin", "mpirun")
 
-elixir = joinpath(EXAMPLES_DIR, "dgmulti_3d", "elixir_maxwell_3d_cavity_gmsh.jl")
-println("reference case $CASE, variant $VARIANT, $(Threads.nthreads()) threads: $elixir")
+# Sets up the cavity with an example and returns what the runs of MaxwellTrixi need.
 # The first setup compiles, the second one takes the time of the setup alone.
-first_setup_time = @elapsed trixi_include(@__MODULE__, elixir; polydeg = POLYDEG,
-                                          initial_refinement_level = LEVEL,
-                                          tspan = (0.0, 0.0))
-setup_time = @elapsed trixi_include(@__MODULE__, elixir; polydeg = POLYDEG,
-                                    initial_refinement_level = LEVEL, tspan = (0.0, 0.0))
+# The example defines its variables in this module, in a newer world than the one this function runs in.
+function setup_example(elixir, thread, repetitions; options...)
+    println("reference case $CASE, variant $VARIANT, $(Threads.nthreads()) threads: $elixir")
+    first_setup_time = @elapsed trixi_include(@__MODULE__, elixir; options...,
+                                              tspan = (0.0, 0.0))
+    setup_time = @elapsed trixi_include(@__MODULE__, elixir; options..., tspan = (0.0, 0.0))
+    semi = @invokelatest getglobal(@__MODULE__, :semi)
+    ode = semidiscretize(semi, (0.0, FINAL_TIME))
+    return (; semi, ode, thread, repetitions, first_setup_time, setup_time,
+            analysis_callback = @invokelatest(getglobal(@__MODULE__, :analysis_callback)),
+            warmup = semidiscretize(semi, (0.0, FINAL_TIME / 100)),
+            evaluator = PointEvaluator(PROBE_POINTS, semi),
+            radius = spectral_radius(ode),
+            elements = Trixi.nelements(semi.solver, semi.cache))
+end
 
-ode = semidiscretize(semi, (0.0, FINAL_TIME))
-warmup = semidiscretize(semi, (0.0, FINAL_TIME / 100))
-evaluator = PointEvaluator(PROBE_POINTS, semi)
+# The state of DGMulti is a VectorOfArray, whose vector operations RecursiveArrayTools runs serially whatever the integrator asks for.
+dgmulti = setup_example(joinpath(EXAMPLES_DIR, "dgmulti_3d",
+                                 "elixir_maxwell_3d_cavity_gmsh.jl"), Trixi.False(),
+                        REPETITIONS;
+                        polydeg = POLYDEG, initial_refinement_level = LEVEL)
 exact = [initial_condition_cavity(point, FINAL_TIME, equations) for point in PROBE_POINTS]
-radius = spectral_radius(ode)
 
-report_set = @testset ReportingTestSet "reference $CASE $VARIANT" begin
-    reference_steps = 0
-    reference_states = nothing
-    reference_error = NaN
-    @testset "MaxwellTrixi $name" for (name, (algorithm, extent)) in INTEGRATORS
-        labels = (; solver = "maxwelltrixi", integrator = name)
+# Runs the integrators on one discretization and returns the steps, the probe states and the probe error of the classical Runge-Kutta method.
+# The peak memory of the process counts every discretization set up before, so only the first one records it.
+function test_maxwelltrixi(discretization, solver; record_memory)
+    (; semi, ode, warmup, evaluator, radius, analysis_callback, thread, repetitions) = discretization
+    reference = nothing
+    @testset "$solver $name" for (name, (integrator, extent)) in INTEGRATORS
+        labels = (; solver, integrator = name)
         steps = ceil(Int, FINAL_TIME * radius / (STEP_FRACTION * extent))
-        best = timed_solve(ode, warmup, algorithm; dt = FINAL_TIME / steps,
-                           adaptive = false)
+        best = timed_solve(ode, warmup, integrator(thread); repetitions,
+                           dt = FINAL_TIME / steps, adaptive = false)
         states = evaluator(best.sol.u[end], semi)
         max_error = probe_error(states, exact)
         @test string(best.sol.retcode) == "Success"
@@ -259,25 +276,28 @@ report_set = @testset ReportingTestSet "reference $CASE $VARIANT" begin
         record("time_step", FINAL_TIME / steps; labels...)
         record_solve(best, semi, analysis_callback, max_error; labels...)
         if name == "RK4"
-            reference_steps = steps
-            reference_states = states
-            reference_error = max_error
-            record("elements", mesh.md.num_elements; labels...)
-            record("first_setup_seconds", first_setup_time; labels...)
-            record("setup_seconds", setup_time; labels...)
-            record("peak_memory_bytes", Sys.maxrss(); labels...)
+            reference = (; steps, states, max_error)
+            record("elements", discretization.elements; labels...)
+            record("first_setup_seconds", discretization.first_setup_time; labels...)
+            record("setup_seconds", discretization.setup_time; labels...)
+            record_memory && record("peak_memory_bytes", Sys.maxrss(); labels...)
         end
     end
 
-    SCALING || @testset "MaxwellTrixi RDPK3SpFSAL49" begin
-        best = timed_solve(ode, warmup, RDPK3SpFSAL49(); abstol = TOLERANCE,
-                           reltol = TOLERANCE)
+    SCALING || @testset "$solver RDPK3SpFSAL49" begin
+        best = timed_solve(ode, warmup, RDPK3SpFSAL49(; thread); repetitions,
+                           abstol = TOLERANCE, reltol = TOLERANCE)
         max_error = probe_error(evaluator(best.sol.u[end], semi), exact)
         @test string(best.sol.retcode) == "Success"
         @test max_error < ERROR_BOUND
-        record_solve(best, semi, analysis_callback, max_error; solver = "maxwelltrixi",
+        record_solve(best, semi, analysis_callback, max_error; solver,
                      integrator = "RDPK3SpFSAL49")
     end
+    return reference
+end
+
+report_set = @testset ReportingTestSet "reference $CASE $VARIANT" begin
+    reference = test_maxwelltrixi(dgmulti, "maxwelltrixi"; record_memory = true)
 
     isempty(OPENSEMBA) &&
         println("OPENSEMBA_DGTD is not set, the reference solver is skipped")
@@ -287,15 +307,15 @@ report_set = @testset ReportingTestSet "reference $CASE $VARIANT" begin
                   solver_commit = opensemba_commit(),
                   threads = OPENSEMBA_MPI ? 1 : THREADS,
                   ranks = OPENSEMBA_MPI ? THREADS : 1)
-        best = run_opensemba(operator, reference_steps, mesh_file)
+        best = run_opensemba(operator, reference.steps, mesh_file)
         max_error = probe_error(best.states, exact)
         rhs_calls = 4 * best.steps
-        @test best.steps == reference_steps
-        @test best.ndofs == Trixi.ndofs(semi)
-        @test isapprox(max_error, reference_error; rtol = ERROR_AGREEMENT)
+        @test best.steps == reference.steps
+        @test best.ndofs == Trixi.ndofs(dgmulti.semi)
+        @test isapprox(max_error, reference.max_error; rtol = ERROR_AGREEMENT)
         record("ndofs", best.ndofs; labels...)
         record("elements", best.elements; labels...)
-        record("time_step", FINAL_TIME / reference_steps; labels...)
+        record("time_step", FINAL_TIME / reference.steps; labels...)
         record("steps", best.steps; labels...)
         record("rhs_calls", rhs_calls; labels...)
         record("loop_seconds", best.loop_time; labels...)
@@ -305,9 +325,19 @@ report_set = @testset ReportingTestSet "reference $CASE $VARIANT" begin
         record("wall_seconds", best.wall_time; labels...)
         record("peak_memory_bytes", best.memory; labels...)
         record("probe_absolute_error", max_error; labels...)
-        record("probe_absolute_difference", probe_error(best.states, reference_states);
+        record("probe_absolute_difference", probe_error(best.states, reference.states);
                labels...)
     end
+
+    # The state of DGSEM is a plain vector, which the integrators update with threads.
+    # DGSEM takes a fraction of the time of DGMulti, so it keeps the fastest of three runs on every level.
+    dgsem = setup_example(joinpath(EXAMPLES_DIR, "p4est_3d_dgsem",
+                                   "elixir_maxwell_3d_cavity.jl"), Trixi.True(), 3;
+                          polydeg = POLYDEG, trees_per_dimension = (8, 8, 8),
+                          initial_refinement_level = LEVEL,
+                          coordinates_min = (0.0, 0.0, 0.0),
+                          coordinates_max = (1.0, 1.0, 1.0))
+    test_maxwelltrixi(dgsem, "maxwelltrixi_dgsem"; record_memory = false)
 end
 
 write_results(report_set)

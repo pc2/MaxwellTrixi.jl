@@ -121,8 +121,9 @@ scaling:
       - THREADS: ["1", "2", "4", "8", "16"]
 
 # The cavity in MaxwellTrixi and in OpenSEMBA/dgtd, see test/test_reference.jl.
+# MaxwellTrixi runs it with DGMulti on the tetrahedra of OpenSEMBA/dgtd and with DGSEM on hexahedra.
 # VARIANT p<polydeg>l<level> sets the polynomial degree and the refinement level.
-# Both solvers run on one thread, and each job takes a whole node, so that no other job disturbs the timings.
+# All runs use one thread, and each job takes a whole node, so that no other job disturbs the timings.
 reference:
   extends: .case
   rules:
@@ -137,7 +138,7 @@ reference:
     matrix:
       - VARIANT: [p2l0, p3l0, p2l1, p3l1, p3l2]
 
-# The thread scaling of both solvers on the cavity with degree 3 on level 2, within one socket.
+# The thread scaling of all runs on the cavity with degree 3 on level 2, within one socket.
 reference_threads:
   extends: .case
   rules:
