@@ -16,6 +16,7 @@ using StaticArrays: SVector
 # On level 0 they compute on identical elements, on finer levels each refines the mesh itself.
 # OPENSEMBA_DGTD names the executable that hpc/install_opensemba.sh builds, without it only MaxwellTrixi runs.
 # MaxwellTrixi also runs with further time integrators, which compares them at the accuracy of the spatial discretization.
+# RDPK3SpFSAL49 controls its step by an error estimate, its tolerance must suit the error of each discretization.
 # MaxwellTrixi then repeats all its runs with DGSEM on hexahedra, a Cartesian grid of 8 times 2^level elements per dimension with about as many DOFs as the tetrahedra.
 # OpenSEMBA/dgtd has no stable fast operator for hexahedra, so the DGSEM runs compare with it by error and time, each with a step from its own spectral radius.
 
@@ -50,8 +51,9 @@ const FIXED_STEP_INTEGRATORS = ("RK4" => (thread -> RK4(; thread), 2.785),
 const INTEGRATORS = SCALING ? (first(FIXED_STEP_INTEGRATORS),) : FIXED_STEP_INTEGRATORS
 # Fraction of the largest stable step that these integrators use.
 const STEP_FRACTION = 2 / 3
-# Tolerance of the error-based step size control of RDPK3SpFSAL49.
-const TOLERANCE = 1.0e-6
+# Tolerances of the error-based step size control of RDPK3SpFSAL49, from the loosest.
+# Near the stability limit the control rejects many steps and misses the error of a fixed step, so each discretization takes the loosest tolerance that reaches the error of the classical Runge-Kutta method.
+const TOLERANCES = (1.0e-6, 1.0e-7, 1.0e-8, 1.0e-9, 1.0e-10)
 # Points inside the unit cube, away from the nodal planes of the mode.
 const PROBE_POINTS = vec([SVector(x, y, z)
                           for x in (0.17, 0.39, 0.61, 0.83), y in (0.17, 0.39, 0.61, 0.83),
@@ -59,6 +61,7 @@ const PROBE_POINTS = vec([SVector(x, y, z)
 # Bound on the error at the probe points, which catches an unstable run.
 const ERROR_BOUND = 0.05
 # The errors of the two solvers differ by less than this fraction, since they discretize the same problem in the same way.
+# The same fraction decides when RDPK3SpFSAL49 reaches the accuracy of the classical Runge-Kutta method.
 const ERROR_AGREEMENT = 0.5
 const OPENSEMBA = get(ENV, "OPENSEMBA_DGTD", "")
 isempty(OPENSEMBA) || isfile(OPENSEMBA) ||
@@ -285,13 +288,19 @@ function test_maxwelltrixi(discretization, solver; record_memory)
     end
 
     SCALING || @testset "$solver RDPK3SpFSAL49" begin
-        best = timed_solve(ode, warmup, RDPK3SpFSAL49(; thread); repetitions,
-                           abstol = TOLERANCE, reltol = TOLERANCE)
-        max_error = probe_error(evaluator(best.sol.u[end], semi), exact)
+        # the timed runs of each tolerance decide whether a tighter one follows
+        local best, max_error, tolerance
+        for outer tolerance in TOLERANCES
+            best = timed_solve(ode, warmup, RDPK3SpFSAL49(; thread); repetitions,
+                               abstol = tolerance, reltol = tolerance)
+            max_error = probe_error(evaluator(best.sol.u[end], semi), exact)
+            isapprox(max_error, reference.max_error; rtol = ERROR_AGREEMENT) && break
+        end
         @test string(best.sol.retcode) == "Success"
-        @test max_error < ERROR_BOUND
-        record_solve(best, semi, analysis_callback, max_error; solver,
-                     integrator = "RDPK3SpFSAL49")
+        @test isapprox(max_error, reference.max_error; rtol = ERROR_AGREEMENT)
+        labels = (; solver, integrator = "RDPK3SpFSAL49")
+        record("tolerance", tolerance; labels...)
+        record_solve(best, semi, analysis_callback, max_error; labels...)
     end
     return reference
 end
